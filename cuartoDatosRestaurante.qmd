@@ -5,28 +5,36 @@ format: html
 editor: visual
 ---
 
-## Quarto
-
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
-
-```{r}
-1 + 1
-```
-
-You can add options to executable code like this
-
-```{r}
-#| echo: false
-2 * 2
-```
-
-The `echo: false` option disables the printing of code (only output is displayed).
-
 ```{r}
 datos <- read.csv("datos_mineria.csv")
 head(datos)
+
+
+```
+
+#Descripción de las variables
+
+```{r}
+library(dplyr)
+
+# Convertir todos los nombres a minúsculas
+datos <- datos %>% 
+  rename_with(tolower)
+
+#eliminamos la fila X porque es output duplicada
+datos <-datos %>% select(-x)
+
+#Cambiamos nombre de los datos
+datos <- datos %>% 
+  rename(marital_status=marital.status,
+         monthly_income=monthly.income,
+         education=educational.qualifications,
+         family_size=family.size,
+         pincode=pin.code)
+
+#cambiamos los datos de caracteres a factores
+datos <- datos %>% 
+  mutate_if(is.character, as.factor)
+
+summary(datos)
 ```
