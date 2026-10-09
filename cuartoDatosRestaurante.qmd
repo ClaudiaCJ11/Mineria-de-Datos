@@ -36,5 +36,98 @@ datos <- datos %>%
 datos <- datos %>% 
   mutate_if(is.character, as.factor)
 
+## ordenamos algunos factores
+datos <- datos %>%
+  mutate(
+    # Ordenar eje X: de menos a más educado
+    education = factor(education, 
+                       levels = c("Uneducated", "School", "Graduate", "Post Graduate", "Ph.D")),
+    
+    # Ordenar eje Y: de menos a más dinero
+    monthly_income = factor(monthly_income, 
+                            levels = c("No Income", "Below Rs.10000", "10001 to 25000", "25001 to 50000", "More than 50000"))
+  )
+
 summary(datos)
+```
+
+Partición de los datos
+
+```{r}
+set.seed(123)
+n=dim(datos)[1]
+indices=seq(1:n)
+indices.train=sample(indices,size=n*.6,replace=FALSE)
+indices.test=sample(indices[-indices.train],size=n*.2,replace=FALSE)
+indices.valid=indices[-c(indices.train,indices.test)]
+datos.train=datos[indices.train,]
+datos.test=datos[indices.test,]
+datos.valid=datos[indices.valid,]
+```
+
+Genero y feedback
+
+```{r}
+datos.train %>% 
+  count(gender)
+# Cargar la librería (instálala con install.packages("ggplot2") si no la tienes)
+library(ggplot2)
+
+# Crear el diagrama de frecuencias
+ggplot(datos.train, aes(x = gender)) +
+  geom_bar(fill = "steelblue", color = "black") +
+  theme_minimal() +
+  labs(title = "Diagrama de Frecuencias de Género",
+       x = "Género",
+       y = "Frecuencia (Cantidad)")
+
+
+table(datos.train$feedback, datos.train$gender)
+
+```
+
+Relacionamos feedback en funcion del genero
+
+```{r}
+ggplot(datos.train, aes(x = gender, fill = feedback)) +
+  geom_bar(position = "stack", color = "black") +
+  scale_fill_brewer(palette = "Set1") + # Paleta de colores atractiva
+  labs(title = "Distribución de Feedback por Género",
+       x = "Género",
+       y = "Cantidad",
+       fill = "Feedback") +
+  theme_minimal()
+
+```
+
+Boxplot y cruzamos monthly income con education
+
+```{r}
+ggplot(datos.train, aes (x = factor(education), y = factor(monthly_income)))+ 
+
+  geom_boxplot(fill = "skyblue", color = "darkblue")+
+
+  labs(title = "dinero en funcion del nivel educativo",
+
+       x = "Educacion",
+
+       y = "Salario")+
+
+  theme_minimal()
+```
+
+family size y education
+
+```{r}
+ggplot(datos.train, aes (x = factor(education), y = factor(family_size)))+ 
+
+  geom_boxplot(fill = "skyblue", color = "darkblue")+
+
+  labs(title = "familia en funcion del nivel educativo",
+
+       x = "Educacion",
+
+       y = "Numero de moembros familia")+
+
+  theme_minimal()
 ```
