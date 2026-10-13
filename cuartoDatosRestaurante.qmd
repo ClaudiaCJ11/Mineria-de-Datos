@@ -131,3 +131,99 @@ ggplot(datos.train, aes (x = factor(education), y = factor(family_size)))+
 
   theme_minimal()
 ```
+
+```{r}
+install.packages(c("leaflet", "tidyverse"))
+
+library(leaflet)
+library(tidyverse)
+
+# 1. Usamos directamente tu objeto data.train y limpiamos espacios en blanco
+data_mapa <- datos.train %>%
+  mutate(
+    Feedback = str_trim(feedback),
+    `Customer Type` = str_trim(`customer.type`),
+    Occupation = str_trim(occupation)
+  ) %>%
+  # Nos aseguramos de eliminar filas que tengan coordenadas vacías
+  filter(!is.na(latitude) & !is.na(longitude))
+
+# 2. Definimos los colores (Verde para positivo, Rojo para negativo)
+data_mapa <- data_mapa %>%
+  mutate(color_marker = ifelse(Feedback == "Positive", "green", "red"))
+
+# 3. Creamos el texto emergente para los clics
+data_mapa <- data_mapa %>%
+  mutate(popup_info = paste0(
+    "<b>Edad:</b> ", age, "<br>",
+    "<b>Ocupación:</b> ", Occupation, "<br>",
+    "<b>Tipo de Cliente:</b> ", `Customer Type`, "<br>",
+    "<b>Feedback:</b> ", Feedback
+  ))
+
+# 4. Generamos el mapa interactivo usando la muestra limpia
+mapa <- leaflet(data_mapa) %>%
+  addTiles() %>%  # Añade el mapa base
+  setView(lng = 77.5944, lat = 12.9716, zoom = 11) %>% # Centrado en Bangalore
+  addCircleMarkers(
+    lng = ~longitude,
+    lat = ~latitude,
+    color = ~color_marker,
+    radius = 6,
+    fillOpacity = 0.8,
+    popup = ~popup_info,
+    clusterOptions = markerClusterOptions() # Agrupa los puntos para que no se amontonen
+  )
+
+# 5. Dibujar el mapa en tu pantalla de RStudio
+mapa
+
+
+```
+
+```{r}
+library(leaflet)
+library(tidyverse)
+
+# 1. Aseguramos el filtrado y configuramos colores
+data_mapa <- datos.train %>%
+  filter(!is.na(latitude) & !is.na(longitude)) %>%
+  mutate(
+    Feedback_limpio = str_trim(feedback),
+    # Colores fuertes: Verde y Rojo
+    color_marker = ifelse(Feedback_limpio == "Positive", "#2ca25f", "#de2d26")
+  )
+
+# 2. Creamos el mapa con las capas nativas estables
+mapa_opiniones <- leaflet(data_mapa) %>%
+  addTiles() %>%  # <- CAMBIO AQUÍ: Servidor nativo que carga sí o sí
+  setView(lng = 77.5944, lat = 12.9716, zoom = 12) %>% 
+  
+  addCircleMarkers(
+    lng = ~longitude,
+    lat = ~latitude,
+    color = ~color_marker,
+    fillColor = ~color_marker,
+    radius = 5.5,
+    weight = 1,
+    fillOpacity = 0.5,   # Permite ver qué color predomina al superponerse
+    popup = ~paste0(
+      "<b>Edad:</b> ", age, " años<br>",
+      "<b>Ocupación:</b> ", occupation, "<br>",
+      "<b>Feedback:</b> ", Feedback_limpio
+    )
+  ) %>%
+  
+  # Leyenda explicativa
+  addLegend(
+    position = "bottomright",
+    colors = c("#2ca25f", "#de2d26"),
+    labels = c("Positiva (Positive)", "Negativa (Negative)"),
+    title = "Tipo de Reseña",
+    opacity = 0.9
+  )
+
+# 3. Mostrar el mapa
+mapa_opiniones
+
+```
