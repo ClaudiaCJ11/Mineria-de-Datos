@@ -2,6 +2,8 @@
 title: "Informe Datos Restaurante"
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
 format: html
+execute:
+  echo: false
 editor: visual
 ---
 
@@ -13,6 +15,32 @@ head(datos)
 ```
 
 #Descripción de las variables
+
+- **age**: Edad del individuo, el minimo es 18 y el máximo 33.
+
+- **gender**: Género del individuo, contamos unicamente con hombres (male) y mujeres (female).
+
+- **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
+
+- **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
+
+- **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
+
+- **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
+
+- **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
+
+- **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
+
+- **latitude**: Coordenada geográfica de latitud.
+
+- **longitude**: Coordenada geográfica de longitud.
+
+- **pincode**: Código postal de la ubicación.
+
+- **output**: Variable de salida, resultado o predicción.???
+
+- **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
 ```{r}
 library(dplyr)
@@ -30,7 +58,8 @@ datos <- datos %>%
          monthly_income=monthly.income,
          education=educational.qualifications,
          family_size=family.size,
-         pincode=pin.code)
+         pincode=pin.code,
+         customer_type=customer.type)
 
 #cambiamos los datos de caracteres a factores
 datos <- datos %>% 
@@ -133,7 +162,8 @@ ggplot(datos.train, aes (x = factor(education), y = factor(family_size)))+
 ```
 
 ```{r}
-install.packages(c("leaflet", "tidyverse"))
+#Dejo esta linea comentada porque si no no funciona render
+#install.packages(c("leaflet", "tidyverse"))
 
 library(leaflet)
 library(tidyverse)
@@ -142,7 +172,7 @@ library(tidyverse)
 data_mapa <- datos.train %>%
   mutate(
     Feedback = str_trim(feedback),
-    `Customer Type` = str_trim(`customer.type`),
+    `Customer Type` = str_trim(`customer_type`),
     Occupation = str_trim(occupation)
   ) %>%
   # Nos aseguramos de eliminar filas que tengan coordenadas vacías
