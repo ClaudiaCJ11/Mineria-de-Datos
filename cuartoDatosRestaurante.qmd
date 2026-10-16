@@ -1,9 +1,20 @@
 ---
 title: "Informe Datos Restaurante"
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
-format: html
+format:
+  html:
+    theme: journal
+    toc: true
+    toc-location: left
+    toc-title: "Menú de navegación"
+    code-fold: true       # Permite ocultar/mostrar el código de R con un botón
+    code-tools: true      # Añade un botón arriba a la derecha para ver el código fuente completo.
+    df-print: paged       # Si imprimes dataframes enteros, los mostrará de forma paginada y bonita 
+    number-sections: true # Añade números automáticamente a tus títulos 
 execute:
   echo: false
+  warning: false
+  message: false
 editor: visual
 ---
 
@@ -14,7 +25,7 @@ head(datos)
 
 ```
 
-#Descripción de las variables
+# Descripción de las variables
 
 - **age**: Edad del individuo, el minimo es 18 y el máximo 33.
 
@@ -80,7 +91,13 @@ datos <- datos %>%
 summary(datos)
 ```
 
-Partición de los datos
+# Partición de los datos
+
+Contamos con un total de 388 muestras en nuestro conjunto de datos. Vamos a partir nuestro conjunto en tres nuevos subconjuntos: train, test y valid. Cada uno de estos nuevos subconjuntos va a tener una medida diferente, siendo train el mayor de ellos.
+
+Para train, contamos con el 60% de los datos, siendo un total de 232 datos. Para test, contamos con un 20% de los datos, 77 elementos; y para valid, contamos con el resto, 79 elementos.
+
+Vamos trabajar a partir de ahora con los datos train, y con ellos entrenaremos al modelo. Cuando creamos haber llegado a un modelo útil, lo probaremos con el conjunto test. En caso de obtener un mal resultado, ajustaremos el modelo con el conjunto train de nuevo, hasta volver a probarlos con test. Finalmente, probaremos nuestro modelo con valid, y ahí acabará nuestro trabajo.
 
 ```{r}
 set.seed(123)
@@ -94,7 +111,9 @@ datos.test=datos[indices.test,]
 datos.valid=datos[indices.valid,]
 ```
 
-Genero y feedback
+# Primera exploración y cruces de los datos
+
+Relacionamos género y feedback
 
 ```{r}
 datos.train %>% 
@@ -113,9 +132,8 @@ ggplot(datos.train, aes(x = gender)) +
 
 table(datos.train$feedback, datos.train$gender)
 
-```
 
-Relacionamos feedback en funcion del genero
+```
 
 ```{r}
 ggplot(datos.train, aes(x = gender, fill = feedback)) +
@@ -129,7 +147,7 @@ ggplot(datos.train, aes(x = gender, fill = feedback)) +
 
 ```
 
-Boxplot y cruzamos monthly income con education
+Boxplot cruzando monthly income con education
 
 ```{r}
 ggplot(datos.train, aes (x = factor(education), y = factor(monthly_income)))+ 
@@ -145,7 +163,7 @@ ggplot(datos.train, aes (x = factor(education), y = factor(monthly_income)))+
   theme_minimal()
 ```
 
-family size y education
+Cruzamos family size con education
 
 ```{r}
 ggplot(datos.train, aes (x = factor(education), y = factor(family_size)))+ 
@@ -160,6 +178,8 @@ ggplot(datos.train, aes (x = factor(education), y = factor(family_size)))+
 
   theme_minimal()
 ```
+
+Mapa para cruzar el feedback con las coordenadas de longitud y latitud
 
 ```{r}
 #Dejo esta linea comentada porque si no no funciona render
