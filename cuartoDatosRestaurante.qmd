@@ -18,40 +18,44 @@ execute:
 editor: visual
 ---
 
+# Descripción y procedencia de los datos
+
+Hemos elegido el dataset *"Online Food Ordering Dataset"* que proviene de la plataforma  Kaggle^[Sivanessan, S. (2022). *Online Food Ordering Dataset*. Kaggle. Disponible en: https://www.kaggle.com/datasets/srisyra02/online-food-ordering-dataset]. Los datos contienen información sobre clientes en la India y su comportamiento frente a las plataformas de entrega de comida a domicilio. 
+
+Cada observación (cada fila del dataset) representa a un cliente individual. Para cada cliente, se registra su ubicación, situación socioeconómica y nivel de satisfacción general (feedback) con el servicio de comida en línea.
+
 ```{r}
 datos <- read.csv("datos_mineria.csv")
 head(datos)
-
-
 ```
 
-# Descripción de las variables
+## Descripción de las variables
 
-- **age**: Edad del individuo, el minimo es 18 y el máximo 33.
+-   **age**: Edad del individuo, el minimo es 18 y el máximo 33.
 
-- **gender**: Género del individuo, contamos unicamente con hombres (male) y mujeres (female).
+-   **gender**: Género del individuo, contamos unicamente con hombres (male) y mujeres (female).
 
-- **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
+-   **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
 
-- **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
+-   **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
 
-- **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
+-   **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
 
-- **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
+-   **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
 
-- **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
+-   **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
 
-- **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
+-   **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
 
-- **latitude**: Coordenada geográfica de latitud.
+-   **latitude**: Coordenada geográfica de latitud.
 
-- **longitude**: Coordenada geográfica de longitud.
+-   **longitude**: Coordenada geográfica de longitud.
 
-- **pincode**: Código postal de la ubicación.
+-   **pincode**: Código postal de la ubicación.
 
-- **output**: Variable de salida, resultado o predicción.???
+-   **output**: Variable de salida, resultado o predicción.???
 
-- **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
+-   **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
 ```{r}
 library(dplyr)
@@ -90,14 +94,18 @@ datos <- datos %>%
 
 summary(datos)
 ```
+# Planteamiento inicial del EDA
+**AQUI HACE FALTA TEXTO?**
 
-# Partición de los datos
-
+## Partición de los datos
 Contamos con un total de 388 muestras en nuestro conjunto de datos. Vamos a partir nuestro conjunto en tres nuevos subconjuntos: train, test y valid. Cada uno de estos nuevos subconjuntos va a tener una medida diferente, siendo train el mayor de ellos.
 
 Para train, contamos con el 60% de los datos, siendo un total de 232 datos. Para test, contamos con un 20% de los datos, 77 elementos; y para valid, contamos con el resto, 79 elementos.
 
 Vamos trabajar a partir de ahora con los datos train, y con ellos entrenaremos al modelo. Cuando creamos haber llegado a un modelo útil, lo probaremos con el conjunto test. En caso de obtener un mal resultado, ajustaremos el modelo con el conjunto train de nuevo, hasta volver a probarlos con test. Finalmente, probaremos nuestro modelo con valid, y ahí acabará nuestro trabajo.
+
+## VARIABLES PREDICTORAS ??
+**QUEREMOS PONER ESTO?? **
 
 ```{r}
 set.seed(123)
@@ -110,8 +118,39 @@ datos.train=datos[indices.train,]
 datos.test=datos[indices.test,]
 datos.valid=datos[indices.valid,]
 ```
+# Preguntas de Partida
+Para continuar con la práctica, una parte fundamental es analizar las preguntas que queremos resolver con nuestro modelo. Primero vamos a plantear algunas preguntas más generales y después analizaremos las relacionadas con nuestras variables respuesta y puede que otras.
 
-# Primera exploración y cruces de los datos
+## Preguntas generales
+¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?
+
+¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
+
+¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?
+
+¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
+
+## Preguntas de variables respuesta
+¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?
+¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?
+¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?
+
+¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?
+¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
+
+¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
+
+## Otras preguntas
+¿Es posible predecir el tramo salarial de un usuario basándonos en su nivel educativo (education), su edad (age) y el tipo de trabajo que realiza (occupation)?
+
+¿Podemos clasificar si un cliente está soltero, casado o prefiere no decirlo, analizando el tamaño de su núcleo familiar (family_size), su edad y sus ingresos mensuales (monthly_income)?
+
+¿Podría un modelo estimar adecuadamente el número de personas que conviven en el hogar utilizando la ubicación geográfica (pincode), el género (gender) y el estado civil (marital_status) como variables explicativas?
+
+¿Existe un patrón entre la profesión de un usuario (occupation), sus ingresos (monthly_income) y su código postal de residencia (pincode) que nos permita clasificar su grado máximo de formación académica?
+
+# Proceso de exploración
+## Primera exploración y cruces de los datos
 
 Relacionamos género y feedback
 
