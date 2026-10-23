@@ -187,7 +187,7 @@ Están altamente relacionadas (hacer un test, grafico...)
 
 Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
 
-Existen
+Existen ,,,
 
 ## Otras preguntas
 
