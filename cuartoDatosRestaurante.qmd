@@ -95,6 +95,28 @@ datos <- datos %>%
   )
 
 summary(datos)
+
+datos <- datos %>%
+  mutate(zona_bangalore = case_when(
+    # Distrito Comercial, Shivajinagar, MG Road, Shanthi Nagar, etc.
+    pincode %in% c("560001", "560002", "560009", "560020", "560025", "560027", "560042", "560046", "560047", "560051", "560052", "560053", "560071") ~ "Centro",
+    
+    # Jayanagar, JP Nagar, Basavanagudi, Electronic City, Bannerghatta, BTM Layout
+    pincode %in% c("560004", "560011", "560028", "560029", "560030", "560041", "560050", "560061", "560062", "560068", "560069", "560070", "560076", "560078", "560085",  "560102", "560036", "560060", "560034", "560109") ~ "Sur",
+    
+    # Indiranagar, Koramangala, Whitefield, Marathahalli, Bellandur, HAL
+    pincode %in% c("560008", "560016", "560017", "560033", "560037", "560038", "560043", "560048", "560066", "560067", "560075", "560087", "560093", "560103", "560049", "560007", "560095") ~ "Este",
+    
+    # Malleswaram, Hebbal, Yelahanka, Jalahalli, Vidyaranyapura, Yeshwanthpur
+    pincode %in% c("560003", "560005", "560012", "560013", "560014", "560015", "560022", "560024", "560032", "560045", "560054", "560064", "560092", "560094", "560097", "560006", "560080", "560055") ~ "Norte",
+    
+    # Rajajinagar, Vijayanagar, Kengeri, Nayandahalli, Peenya
+    pincode %in% c("560010", "560018", "560021", "560023", "560026", "560039", "560040", "560044", "560058", "560072", "560073", "560079", "560086", "560091", "560098", "560104", "560100", "560056", "560096", "560019", "560059") ~ "Oeste",
+    
+    # Captura cualquier valor residual o mal escrito
+    TRUE ~ "Otras Zonas"
+  ))
+
 ```
 
 # Planteamiento inicial del EDA
@@ -123,9 +145,9 @@ datos.test=datos[indices.test,]
 datos.valid=datos[indices.valid,]
 ```
 
-## VARIABLES PREDICTORAS ??
+## Variables respuesta
 
-**QUEREMOS PONER ESTO??**
+Nuestro objetivo es el de predecir la experiencia del cliente, si es buena y si repetirá. Es por ello que vamos a utilizar dos variables respuesta: **output** y **feedback**.
 
 # Preguntas de Partida
 
@@ -137,17 +159,35 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
 
+No los hay, todos son valores razonables
+
 ¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?
+
+Sí, hay una gran mayoría de estudiantes.
 
 ¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
 
+Sí, había una columna llamada X que era una copia de la columna output y la hemos eliminado. Además, pincode, zona y latitud+longitud son equivalentes pero no las eliminamos porque a veces necesitamos una u otra.
+
 ## Preguntas de variables respuesta
 
-¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido? ¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo? ¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?
+¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?
 
-¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas? ¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
+¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?
 
-¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
+¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?
+
+¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?
+
+¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
+
+¿Cómo se cruzan ambas variables respuesta?
+
+Están altamente relacionadas (hacer un test, grafico...)
+
+Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
+
+Existen
 
 ## Otras preguntas
 
@@ -163,7 +203,7 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ## Primera exploración y cruces de los datos
 
-diagrama de barras generalizado
+### Cruces con Output
 
 ```{r}
 # Recuerda instalarlo en la consola primero: install.packages("gtsummary")
@@ -172,7 +212,7 @@ library(dplyr)
 
 datos.train %>%
   # 1. Quitamos las variables que no tiene sentido cruzar
-  select(-latitude, -longitude, -pincode, -age) %>% 
+  select(-latitude, -longitude, -pincode, -age, -feedback) %>% 
   
   # 2. Generamos la tabla cruzando todas las restantes por 'Output'
   tbl_summary(
@@ -192,8 +232,6 @@ Por tanto, parece que existe una relación entre output y las siguientes categor
 
 - monthly_income
 
-- feedback
-
 Esto quiere decir que, a priori, parece que la profesión de la persona o su estado civil influye en el output.
 
 ```{r}
@@ -205,7 +243,7 @@ library(tidyr) # Necesario para pivot_longer()
 
 datos.train %>%
   # 1. Excluir variables que no tienen sentido en un gráfico de barras
-  select(-latitude, -longitude, -pincode, -age) %>% 
+  select(-latitude, -longitude, -pincode, -age, -feedback) %>% 
   
   # 2. Convertir todas las columnas a texto para poder agruparlas en una sola
   mutate(across(everything(), as.character)) %>%
@@ -243,6 +281,74 @@ ggplot(datos.train, aes(x = age, fill = output)) +
     x = "Edad",
     y = "Frecuencia",
     fill = "Output"
+  )
+```
+
+### Cruces con feedback
+
+```{r}
+# Recuerda instalarlo en la consola primero: install.packages("gtsummary")
+library(gtsummary)
+library(dplyr)
+
+datos.train %>%
+  # 1. Quitamos las variables que no tiene sentido cruzar
+  select(-latitude, -longitude, -pincode, -age, -output) %>% 
+  
+  # 2. Generamos la tabla cruzando todas las restantes por 'Output'
+  tbl_summary(
+    by = feedback,          # Variable que divide en columnas (Yes/No)
+    percent = "row"       # Para que calcule proporciones horizontales
+  ) %>%
+  add_p()                 # (Opcional) Añade un test estadístico para ver si la relación es significativa
+```
+
+```{r}
+#| fig-height: 10
+#| fig-width: 10
+library(ggplot2)
+library(dplyr)
+library(tidyr) # Necesario para pivot_longer()
+
+datos.train %>%
+  # 1. Excluir variables que no tienen sentido en un gráfico de barras
+  select(-latitude, -longitude, -pincode, -age, -output) %>% 
+  
+  # 2. Convertir todas las columnas a texto para poder agruparlas en una sola
+  mutate(across(everything(), as.character)) %>%
+  
+  # 3. Transformar los datos: dejamos 'Output' fija y agrupamos el resto
+  pivot_longer(cols = -feedback, 
+               names_to = "Variable", 
+               values_to = "Valor") %>%
+  
+  # 4. Crear el gráfico múltiple
+  ggplot(aes(x = Valor, fill = feedback)) +
+  geom_bar(position = "dodge") + 
+  facet_wrap(~ Variable, scales = "free") + 
+  coord_flip() + 
+  theme_minimal() +
+  labs(
+    title = "Relación de todas las variables categóricas frente a feedback",
+    x = "Categorías ",
+    y = "Proporción de Feedback"
+  )
+
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+ggplot(datos.train, aes(x = age, fill = feedback)) +
+  geom_bar(position = "dodge") + # Cambia a "fill" si prefieres ver porcentajes al 100%
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5)) + # Gira los números para evitar que se solapen
+  labs(
+    title = "Relación entre Edad y Feedback",
+    x = "Edad",
+    y = "Frecuencia",
+    fill = "Feedback"
   )
 ```
 
@@ -409,4 +515,42 @@ mapa_opiniones <- leaflet(data_mapa) %>%
 # 3. Mostrar el mapa
 mapa_opiniones
 
+```
+
+```{r}
+library(dplyr)
+
+
+
+library(leaflet)
+library(dplyr)
+
+# 1. Definir una paleta de colores para las 6 categorías (5 zonas + "Otras Zonas")
+# 1. Definir una paleta de colores asignando explícitamente cada zona
+# 1. Definir la paleta forzando el orden exacto de las categorías
+paleta_zonas <- colorFactor(
+  # Colores en orden: Centro(Rojo), Este(Verde), Norte(Morado), Oeste(Naranja), Sur(Azul), Otras(Gris)
+  palette = c("#E41A1C", "#4DAF4A", "#984EA3", "#FF7F00", "blue", "#999999"),
+  levels = c("Centro", "Este", "Norte", "Oeste", "Sur", "Otras Zonas")
+)
+
+leaflet(data = datos.train) %>%
+  addTiles() %>% 
+  addCircleMarkers(
+    lat = ~latitude,
+    lng = ~longitude,
+    color = ~paleta_zonas(zona_bangalore),
+    radius = 5,
+    stroke = FALSE,
+    fillOpacity = 0.7,
+    popup = ~paste("<b>Código Postal:</b>", pincode, "<br>",
+                   "<b>Zona:</b>", zona_bangalore)
+  ) %>%
+  addLegend(
+    position = "bottomright", 
+    pal = paleta_zonas, 
+    values = ~zona_bangalore,
+    title = "Zonas de Bangalore",
+    opacity = 1
+  )
 ```
