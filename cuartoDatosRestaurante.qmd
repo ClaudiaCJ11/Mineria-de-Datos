@@ -61,6 +61,7 @@ head(datos)
 
 ```{r}
 library(dplyr)
+library(gtsummary)
 
 # Convertir todos los nombres a minúsculas
 datos <- datos %>% 
