@@ -59,6 +59,8 @@ head(datos)
 
 - **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
+## Características de los datos y tratamiento previo de los mismos
+
 ```{r}
 library(dplyr)
 library(gtsummary)
@@ -144,6 +146,7 @@ indices.valid=indices[-c(indices.train,indices.test)]
 datos.train=datos[indices.train,]
 datos.test=datos[indices.test,]
 datos.valid=datos[indices.valid,]
+summary(datos.train)
 ```
 
 ## Variables respuesta
@@ -160,15 +163,9 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
 
-No los hay, todos son valores razonables
-
 ¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?
 
-Sí, hay una gran mayoría de estudiantes.
-
 ¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
-
-Sí, había una columna llamada X que era una copia de la columna output y la hemos eliminado. Además, pincode, zona y latitud+longitud son equivalentes pero no las eliminamos porque a veces necesitamos una u otra.
 
 ## Preguntas de variables respuesta
 
@@ -203,6 +200,56 @@ Existen ,,,
 # Proceso de exploración
 
 ## Primera exploración y cruces de los datos
+
+### Distribución demográfica
+
+Para analizar la distribución demográfica del genero y el estado civil utilizaremos un diagrama de barras, ya que son variables categóricas. En el caso de la edad, por tratarse de una variable continua, realizaremos un diagrama de caja y bigotes.
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Gráfico de barras para Género facetado por Zona
+ggplot(datos.train, aes(x = gender, fill = gender)) +
+  geom_bar() + 
+  facet_wrap(~ zona_bangalore) + 
+  theme_minimal() +
+  theme(axis.text.x = element_blank()) +
+  labs(
+    title = "Distribución de género por zonas ",
+    x = "Género",
+    y = "Número de clientes",
+   
+  )
+ggplot(datos.train, aes(x = marital_status, fill = marital_status)) +
+  geom_bar() + 
+  facet_wrap(~ zona_bangalore) + 
+  theme_minimal() +
+  theme(axis.text.x = element_blank()) +
+  labs(
+    title = "Distribución de estado civil por zonas ",
+    x = "Estado civil",
+    y = "Número de clientes",
+    
+  )
+
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+# Gráfico de cajas (Boxplot) para comparar las edades entre las zonas
+ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(
+    title = "Distribución de Edad según la Zona",
+    x = "Zonas de Bangalore",
+    y = "Edad de los Clientes"
+  ) +
+  theme(legend.position = "none") # Oculta la leyenda si los colores coinciden con el eje X
+```
 
 ### Cruces con Output
 
@@ -555,3 +602,49 @@ leaflet(data = datos.train) %>%
     opacity = 1
   )
 ```
+
+# Respuestas obtenidas 
+
+**¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?**
+
+En cuanto al género, nuestro primer gráfico de barras del apartado 4.1.1 nos muestra que hay una mayor presencia de hombres en todas las zonas. En concreto, en la zona sur se aprecia la diferencia más pronunciada, también por el hecho de que es la zona con más clientes. En el caso de la zona norte, es donde menos datos tenemos, es decir, hay menos clientes tanto hombres como mujeres. Por último, en la zona este es donde hay más paridad.
+
+El estado civil se distribuye de de manera bastante similar en todas las zonas. El grupo más abundante es el de solteros, que en todas las zonas supera con creces a los otros dos. Le sigue el grupo de casados y hay una presencia mínima, casi residual, de personas que no quieren revelar su estado civil. Como hemos dicho anteriormente, en el norte es donde menos datos tenemos y en el sur donde más, de ahí las diferencias en los grupos.
+
+En el caso de la edad, según hemos visto en el gráfico de caja y bigotes apartado 4.1.1, las medianas en todos los distritos están entre los 23 y los 25 años, siendo las zonas centro y oeste donde se concentra el público más joven, lo que se aprecia por su mediana cercana a los 23 años. En concreto, podemos observar que en la zona centro hay una concentración de gente aún más joven debido a la presencia de individuos cercanos a los 18 años. La zona este concentra un público ligeramente mayor, siendo su mediana de 25 años. Existen outlayers, personas cercanas a los 18 o a los 32, en todas las zonas aunque son casos minoritarios.
+
+Podemos concluir que, independientemente de la zona, el perfil predominante en este conjunto de datos es el del hombre soltero de en torno a 24 años.
+
+**¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?**
+
+No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembreos de la familia variaban entre 1 y 5 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
+
+**¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?**
+
+Sí, hay una gran mayoría de estudiantes, lo que es lógico al abundar las personas jóvenes en nuestros datos. Esta conclusión la hemos obtenido al analizar el resumen de nuestros datos al cargarlos en el apartado 1.2, ya que contamos con en torno a 200 estudiantes en nuestro conjunto de datos inicial, casi el doble que el siguiente grupo más numeroso, el de los empleados, que cuenta con tan solo 118. En el caso de nuestra partición, esta proporción se mantiene en nuestros datos de entrenamiento, como podemos ver en el resumen realizado en el apartado 2.1.
+
+**¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?**
+
+Sí, había una columna llamada X que era una copia de la columna output y la hemos eliminado. Además, pincode, zona y latitud+longitud son equivalentes pero no las eliminamos porque a veces necesitamos una u otra en función del análisis a realizar.
+
+**¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?**
+
+En base a nuestro gráfico de barras por categorias del apartado 4.1.2 y a la tabla que lo precede podemos obtener las siguientes conclusiones.
+
+Por un lado, confirmamos que existe una relación entre la ocupación y la probabilidad de que el usuario repita un pedido. En el gráfico se ve claramente que los estudiantes son el grupo que más repite, siendo el grupo en el que más respuestas positivas hay. Le sigue el grupo de los empleados. En cambio, las amas de casa y los autónomos tienen una probabilidad mucho mayor de no repetir, siendo ambas barras del gráfico muy parecidas.
+
+Por otro lado, ocurre algo similar con los ingresos. Podemos confirmar que existe la relación que habíamos supuesto ya que el grupo sin ingresos tiene una probablidad mucho mayor de repetir que el resto de grupos de esa categoría.
+
+Ambos items tienen que ver ya que, habitualmente los estudiantes no tienen ingresos, y la proporción de amas de casa, que tienen una menor probabilidad de repetir, no es tan grande como para alterar dichos resultados.
+
+**¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?**
+
+**¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?**
+
+**¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?**
+
+**¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?**
+
+**¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?**
+
+Están altamente relacionadas (hacer un test, grafico...) aunque es cierto que existen clientes que dejan una valoración positiva y quedan insatisfechos y viceversa.
