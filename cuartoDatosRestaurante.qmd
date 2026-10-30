@@ -31,35 +31,15 @@ datos <- read.csv("datos_mineria.csv")
 head(datos)
 ```
 
-## Descripción de las variables
-
-- **age**: Edad del individuo, el minimo es 18 y el máximo 33.
-
-- **gender**: Género del individuo, contamos unicamente con hombres (male) y mujeres (female).
-
-- **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
-
-- **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
-
-- **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
-
-- **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
-
-- **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
-
-- **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
-
-- **latitude**: Coordenada geográfica de latitud.
-
-- **longitude**: Coordenada geográfica de longitud.
-
-- **pincode**: Código postal de la ubicación.
-
-- **output**: Variable de salida, resultado o predicción. Es binaria y nos indica si el cliente repite o no su compra.
-
-- **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
-
 ## Características de los datos y tratamiento previo de los mismos
+
+Hemos decidido tratar los datos antes de realizar ninguna operación.
+
+Primeramente, hemos cambiado los nombres de absolutamente todas las variables, eliminando las mayúsculas y cambiando los puntos por guiones bajos ("\_").
+
+Por otro lado, nos dimos cuenta de que existía una columna repetida. La variable x era una copia de la variable output. Es por ello que la eliminamos para evitar redundancias.
+
+Por último, creamos una variable nueva llamada **zona_banaglore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: norte, sur, este, oeste y centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
 
 ```{r}
 library(dplyr)
@@ -120,7 +100,71 @@ datos <- datos %>%
     TRUE ~ "Otras Zonas"
   ))
 
+library(dplyr)
+
+
+
+library(leaflet)
+library(dplyr)
+
+# 1. Definir una paleta de colores para las 6 categorías (5 zonas + "Otras Zonas")
+# 1. Definir una paleta de colores asignando explícitamente cada zona
+# 1. Definir la paleta forzando el orden exacto de las categorías
+paleta_zonas <- colorFactor(
+  # Colores en orden: Centro(Rojo), Este(Verde), Norte(Morado), Oeste(Naranja), Sur(Azul), Otras(Gris)
+  palette = c("#E41A1C", "#4DAF4A", "#984EA3", "#FF7F00", "blue", "#999999"),
+  levels = c("Centro", "Este", "Norte", "Oeste", "Sur", "Otras Zonas")
+)
+
+leaflet(data = datos) %>%
+  addTiles() %>% 
+  addCircleMarkers(
+    lat = ~latitude,
+    lng = ~longitude,
+    color = ~paleta_zonas(zona_bangalore),
+    radius = 5,
+    stroke = FALSE,
+    fillOpacity = 0.7,
+    popup = ~paste("<b>Código Postal:</b>", pincode, "<br>",
+                   "<b>Zona:</b>", zona_bangalore)
+  ) %>%
+  addLegend(
+    position = "bottomright", 
+    pal = paleta_zonas, 
+    values = ~zona_bangalore,
+    title = "Zonas de Bangalore",
+    opacity = 1
+  )
+htmltools::br()
 ```
+
+## Descripción de las variables
+
+- **age**: Edad del individuo, el minimo es 18 y el máximo 33.
+
+- **gender**: Género del individuo, contamos unicamente con hombres (male) y mujeres (female).
+
+- **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
+
+- **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
+
+- **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
+
+- **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
+
+- **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
+
+- **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
+
+- **latitude**: Coordenada geográfica de latitud.
+
+- **longitude**: Coordenada geográfica de longitud.
+
+- **pincode**: Código postal de la ubicación.
+
+- **output**: Variable de salida, resultado o predicción. Es binaria y nos indica si el cliente repite o no su compra.
+
+- **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
 # Planteamiento inicial del EDA
 
@@ -199,9 +243,7 @@ Existen ,,,
 
 # Proceso de exploración
 
-## Primera exploración y cruces de los datos
-
-### Distribución demográfica
+## Distribución demográfica
 
 Para analizar la distribución demográfica del genero y el estado civil utilizaremos un diagrama de barras, ya que son variables categóricas. En el caso de la edad, por tratarse de una variable continua, realizaremos un diagrama de caja y bigotes.
 
@@ -251,7 +293,7 @@ ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
   theme(legend.position = "none") # Oculta la leyenda si los colores coinciden con el eje X
 ```
 
-### Cruces con Output
+## Cruces de todas las variables con Output
 
 ```{r}
 # Recuerda instalarlo en la consola primero: install.packages("gtsummary")
@@ -332,7 +374,7 @@ ggplot(datos.train, aes(x = age, fill = output)) +
   )
 ```
 
-### Cruces con feedback
+## Cruces de todas las variables con feedbackcon feedback
 
 ```{r}
 # Recuerda instalarlo en la consola primero: install.packages("gtsummary")
@@ -563,45 +605,6 @@ mapa_opiniones <- leaflet(data_mapa) %>%
 # 3. Mostrar el mapa
 mapa_opiniones
 
-htmltools::br()
-```
-
-```{r}
-library(dplyr)
-
-
-
-library(leaflet)
-library(dplyr)
-
-# 1. Definir una paleta de colores para las 6 categorías (5 zonas + "Otras Zonas")
-# 1. Definir una paleta de colores asignando explícitamente cada zona
-# 1. Definir la paleta forzando el orden exacto de las categorías
-paleta_zonas <- colorFactor(
-  # Colores en orden: Centro(Rojo), Este(Verde), Norte(Morado), Oeste(Naranja), Sur(Azul), Otras(Gris)
-  palette = c("#E41A1C", "#4DAF4A", "#984EA3", "#FF7F00", "blue", "#999999"),
-  levels = c("Centro", "Este", "Norte", "Oeste", "Sur", "Otras Zonas")
-)
-
-leaflet(data = datos.train) %>%
-  addTiles() %>% 
-  addCircleMarkers(
-    lat = ~latitude,
-    lng = ~longitude,
-    color = ~paleta_zonas(zona_bangalore),
-    radius = 5,
-    stroke = FALSE,
-    fillOpacity = 0.7,
-    popup = ~paste("<b>Código Postal:</b>", pincode, "<br>",
-                   "<b>Zona:</b>", zona_bangalore)
-  ) %>%
-  addLegend(
-    position = "bottomright", 
-    pal = paleta_zonas, 
-    values = ~zona_bangalore,
-    title = "Zonas de Bangalore",
-    opacity = 1
-  )
 htmltools::br()
 ```
 
