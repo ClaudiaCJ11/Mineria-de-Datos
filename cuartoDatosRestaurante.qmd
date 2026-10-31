@@ -176,7 +176,7 @@ htmltools::br()
 
 # Planteamiento inicial del EDA
 
-Estamos ante un conjunto de datos con 338 muestras en total, y contamos con 13 variables diferentes. Entre nuestras variables, todas de tipo categórico excepto age, que es un entero. Trataremos pincode, latitude y longitude como categorías a pesar de ser números ya que nos proporcionan una ubicación. Es más, solo utilizaremos o pincode o la suma de longitude y latitude en cada caso, ya que son equivalentes.
+Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 13 variables diferentes. Entre nuestras variables, todas de tipo categórico excepto age, que es un entero. Trataremos pincode, latitude y longitude como categorías a pesar de ser números ya que nos proporcionan una ubicación. Es más, solo utilizaremos o pincode o la suma de longitude y latitude en cada caso, ya que son equivalentes.
 
 Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
@@ -232,15 +232,6 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
 
-## Otras preguntas
-
-¿Es posible predecir el tramo salarial de un usuario basándonos en su nivel educativo (education), su edad (age) y el tipo de trabajo que realiza (occupation)?
-
-¿Podemos clasificar si un cliente está soltero, casado o prefiere no decirlo, analizando el tamaño de su núcleo familiar (family_size), su edad y sus ingresos mensuales (monthly_income)?
-
-¿Podría un modelo estimar adecuadamente el número de personas que conviven en el hogar utilizando la ubicación geográfica (pincode), el género (gender) y el estado civil (marital_status) como variables explicativas?
-
-¿Existe un patrón entre la profesión de un usuario (occupation), sus ingresos (monthly_income) y su código postal de residencia (pincode) que nos permita clasificar su grado máximo de formación académica?
 
 # Proceso de exploración
 
@@ -743,4 +734,4 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
 
 
-  APARTADO OTRAS PREGUNTAS, ¿PONER?
+ 
