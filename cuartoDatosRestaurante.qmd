@@ -178,7 +178,7 @@ htmltools::br()
 
 Estamos ante un conjunto de datos con 338 muestras en total, y contamos con 13 variables diferentes. Entre nuestras variables, todas de tipo categórico excepto age, que es un entero. Trataremos pincode, latitude y longitude como categorías a pesar de ser números ya que nos proporcionan una ubicación. Es más, solo utilizaremos o pincode o la suma de longitude y latitude en cada caso, ya que son equivalentes.
 
-Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda es la valoración dada por el cliente .
+Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
 ## Partición de los datos
 
@@ -203,9 +203,6 @@ datos.valid=datos[indices.valid,]
 tbl_summary(datos.train)
 ```
 
-## Variables respuesta
-
-Nuestro objetivo es el de predecir la experiencia del cliente, si es buena y si repetirá. Es por ello que vamos a utilizar dos variables respuesta: **output** y **feedback**.
 
 # Preguntas de Partida
 
@@ -217,7 +214,7 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
 
-¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?
+¿Hay algún sesgo evidente en los datos?
 
 ¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
 
@@ -685,9 +682,9 @@ Podemos concluir que, independientemente de la zona, el perfil predominante en e
 
 No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 5 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
 
-**¿Hay algún sesgo evidente en los datos, como por ejemplo, una mayoría de estudiantes en comparación con los trabajadores?**
+**¿Hay algún sesgo evidente en los datos**
 
-Sí, hay una gran mayoría de estudiantes, lo que es lógico al abundar las personas jóvenes en nuestros datos. Esta conclusión la hemos obtenido al analizar el resumen de nuestros datos al cargarlos en el apartado 1.2, ya que contamos con en torno a 200 estudiantes en nuestro conjunto de datos inicial, casi el doble que el siguiente grupo más numeroso, el de los empleados, que cuenta con tan solo 118. En el caso de nuestra partición, esta proporción se mantiene en nuestros datos de entrenamiento, como podemos ver en el resumen realizado en el apartado 2.1.
+Hemos podido observar que hay un caso muy claro entre estudiantes y trabajadores. Hay una gran mayoría de estudiantes, lo que es lógico al abundar las personas jóvenes en nuestros datos. Esta conclusión la hemos obtenido al analizar el resumen de nuestros datos al cargarlos en el apartado 1.2, ya que contamos con en torno a 200 estudiantes en nuestro conjunto de datos inicial, casi el doble que el siguiente grupo más numeroso, el de los empleados, que cuenta con tan solo 118. En el caso de nuestra partición, esta proporción se mantiene en nuestros datos de entrenamiento, como podemos ver en el resumen realizado en el apartado 2.1.
 
 **¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?**
 
@@ -709,13 +706,13 @@ A partir de nuestra tabla de cruces y del gráfico de barras por categorías que
 
 Al observar los datos estadísticos, esta variable presenta un p-valor de 0.2. Como este valor es notablemente superior al umbral estándar de significación, que lo habiamos puesto en 0.05, se concluye que las oscilaciones en las respuestas no son estadísticamente relevantes y pueden deberse al azar o al propio ruido de la muestra.
 
-Analizando el gráfico de barras, se aprecia que las familias de 2 y 3 miembros tienen barras de respuestas positivas ("Yes") mucho más largas, pero esto se debe simplemente a que son los grupos donde se concentra la mayor cantidad de clientes de nuestro dataset. En términos proporcionales, la tasa de éxito se mantiene alta y bastante estable (entre el 67% y el 83%) en casi todos los tamaños de núcleo familiar, a excepción del grupo de 6 miembros que muestra una caída debido a una presencia muy minoritaria de datos en la muestra.
+Analizando el gráfico de barras, se aprecia que las familias de 2 y 3 miembros tienen barras de respuestas positivas mucho más largas, pero esto se debe simplemente a que son los grupos donde se concentra la mayor cantidad de clientes de nuestros datos. La tasa de éxito se mantiene alta y bastante estable (entre el 67% y el 83%) en casi todos los tamaños de núcleo familiar, a excepción del grupo de 6 miembros que muestra una caída debido a una presencia muy minoritaria de datos en la muestra.
 
 **¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?**
 
-Si nos fijamos en el p-valor de la variable gender vemos que este es de 0.9, luego es mucho mayor que el umbral fijado 0.05. Por lo que podemos afirmar que el género no va a influir en absoluto en la variable objetivo output.
+Si nos fijamos en el p-valor del género vemos que es de 0.9, mucho mayor que 0.05. Por lo que podemos afirmar que el género no va a influir en la variable objetivo output.
 
-Observando el gráfico de barras, vemos que la proporción de respuestas positivas ("Yes") es prácticamente idéntica en ambos grupos: las mujeres presentan una tasa de repetición del 74% (70 de 94) y los hombres un 75% (104 de 138). Aunque en el gráfico de barras parece que los hombres tienen una presencia mucho mayor, esto se debe simplemente a que contamos con un mayor volumen de datos de clientes masculinos en nuestra muestra inicial, pero la tendencia y el comportamiento de compra es equivalente en ambos sexos.
+Observando el gráfico de barras, vemos que la proporción de respuestas positivas es prácticamente idéntica en ambos grupos: las mujeres presentan una tasa de repetición del 74% (70 de 94) y los hombres un 75% (104 de 138). Aunque en el gráfico parece que los hombres tienen una presencia mucho mayor, es simplemente porque contamos con un mayor volumen de datos de clientes masculinos en nuestra muestra inicial, pero la tendencia y el comportamiento de compra es equivalente en ambos sexos.
 
 Podemos concluir que el género es una variable irrelevante para el modelo, por lo que su inclusión no aportará ningún poder predictivo para determinar si un cliente repetirá o no un pedido.
 
@@ -735,10 +732,15 @@ Luego podemos concluir que la zona Norte es el principal foco de insatisfacción
 
 A partir de nuestra tabla de cruces con feedback y nuestro gráfico de barras por categorías, podemos confirmar que tanto el nivel educativo como el nivel de ingresos influyen en el feedback, pero no cumplen de forma lineal que a medida que sube el nivel de estos se vuelvan más críticos, como cabríamos esperar.
 
-En el caso del nivel educativo, su p-valor es de 0.044, justo por debajo del umbral marcado (0.05). Fijándonos en la tabla de cruces, vemos que aquellos que tienen un nivel educativo de Graduado son proporcionalmente los más criticos, teniendo un 24% de valoraciones negativas (26 de 110 clientes). Ahora bien, al subir el nivel de estudios, situándonos en los de Postgrado, vemos que estos se vuelven más conformes y registran solo un 12% de feedback negativo (12 de 103), llegando casi al 90% de feedback positivo (un 88%). El resto de categorias (Uneducated, School, Ph.D) presentan una muestra muy pequeña en comparación, por lo que no podemos sacar conclusiones definitivas.
+En el caso del nivel educativo, su p-valor es de 0.044, justo por debajo del umbral marcado (0.05). Fijándonos en la tabla de cruces, vemos que aquellos que tienen un nivel educativo de Graduado son proporcionalmente los más criticos, teniendo un 24% de valoraciones negativas. Ahora bien, al subir el nivel de estudios, situándonos en los de Postgrado, vemos que estos se vuelven más conformes y registran solo un 12% de feedback negativo, llegando casi al 90% de feedback positivo (un 88%). El resto de categorias (Uneducated, School, Ph.D) presentan una muestra muy pequeña en comparación, por lo que no podemos sacar conclusiones definitivas.
 
-En el caso del ingreso mensual, su p-valor es inferior a 0.001, luego va a influir en el tipo de feedback que obtengamos. En esta categoría, observamos que aquellos que no tienen ingresos mensuales (No Income) son los más satisfechos, con una representacion de feedback positivo del 93% (101 de 109). En cambio, los clientes que tienen ingresos medio-altos (25001-50000) son más exigentes, registrando un 34% (13 de 38) de feedback negativo. Sin embargo, si volvemos a subir de nivel y nos sitúamos en aquellos que tienen ingresos altos (More than 50000), la exigencia vuelve a bajar, teniendo un feedback negativo del 23% (8 de 35). Aquellos que tienen un nivel de ingresos bajo (Below Rs. 10000) son los que presentan el mayor porcentaje de feedback negativo, con un 47% (8 de 17), aunque la cantidad de datos es pequeña.
+En el caso del ingreso mensual, su p-valor es inferior a 0.001, luego va a influir en el tipo de feedback que obtengamos. En esta categoría, observamos que aquellos que no tienen ingresos mensuales (No Income) son los más satisfechos, con una representacion de feedback positivo del 93%. En cambio, los clientes que tienen ingresos medio-altos (25001-50000) son más exigentes, registrando un 34% de feedback negativo. Sin embargo, si volvemos a subir de nivel y nos sitúamos en aquellos que tienen ingresos altos (More than 50000), la exigencia vuelve a bajar, teniendo un feedback negativo del 23%. Aquellos que tienen un nivel de ingresos bajo (Below Rs. 10000) son los que presentan el mayor porcentaje de feedback negativo, con un 47%, aunque la cantidad de datos es pequeña.
 
 Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios si influyen en la obtención de feedback negativo, pero no se cumple que los más críticos sean aquellos con niveles más altos.
 
 **¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?**
+
+No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
+
+
+  APARTADO OTRAS PREGUNTAS, ¿PONER?
