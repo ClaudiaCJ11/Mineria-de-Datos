@@ -1,5 +1,6 @@
 ---
 title: "Informe Datos Restaurante"
+lang: es
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
 format:
   html:
@@ -37,9 +38,9 @@ Hemos decidido tratar los datos antes de realizar ninguna operación.
 
 Primeramente, hemos cambiado los nombres de absolutamente todas las variables, eliminando las mayúsculas y cambiando los puntos por guiones bajos ("\_").
 
-Por otro lado, nos dimos cuenta de que existía una columna repetida. La variable x era una copia de la variable output. Es por ello que la eliminamos para evitar redundancias.
+Por otro lado, nos dimos cuenta de que existía una columna repetida. La variable X era una copia de la variable output. Es por ello que la eliminamos para evitar redundancias.
 
-Por último, creamos una variable nueva llamada **zona_banaglore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: norte, sur, este, oeste y centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
+Por último, creamos una variable nueva llamada **zona_banaglore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: Norte, Sur, Este, Oeste y Centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
 
 ```{r}
 #| label: tbl-resumen-variables
@@ -176,7 +177,7 @@ htmltools::br()
 
 # Planteamiento inicial del EDA
 
-Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 13 variables diferentes. Entre nuestras variables, todas de tipo categórico excepto age, que es un entero. Trataremos pincode, latitude y longitude como categorías a pesar de ser números ya que nos proporcionan una ubicación. Es más, solo utilizaremos o pincode o la suma de longitude y latitude en cada caso, ya que son equivalentes.
+Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 13 variables diferentes. Todas ellas de tipo categórico, excepto age que es un entero. Trataremos pincode, latitude y longitude como categorías, a pesar de ser números, ya que nos proporcionan una ubicación. Es más, solo utilizaremos o pincode o la suma de longitude y latitude en cada caso, ya que son equivalentes.
 
 Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
@@ -184,9 +185,9 @@ Nuestras variables objetivo son **output y feedback**, la primera es una variabl
 
 Contamos con un total de 388 muestras en nuestro conjunto de datos. Vamos a partir nuestro conjunto en tres nuevos subconjuntos: train, test y valid. Cada uno de estos nuevos subconjuntos va a tener una medida diferente, siendo train el mayor de ellos.
 
-Para train, contamos con el 60% de los datos, siendo un total de 232 datos. Para test, contamos con un 20% de los datos, 77 elementos; y para valid, contamos con el resto, 79 elementos.
+Para train, contamos con el 60% de los datos, siendo un total de 232 datos; para test, contamos con un 20% de los datos, 77 elementos; y para valid, contamos con el resto, 79 elementos.
 
-Vamos trabajar a partir de ahora con los datos train, y con ellos entrenaremos al modelo. Cuando creamos haber llegado a un modelo útil, lo probaremos con el conjunto test. En caso de obtener un mal resultado, ajustaremos el modelo con el conjunto train de nuevo, hasta volver a probarlos con test. Finalmente, probaremos nuestro modelo con valid, y ahí acabará nuestro trabajo.
+Vamos a trabajar a partir de ahora con los datos train, y con ellos entrenaremos al modelo. Cuando creamos haber llegado a un modelo útil lo probaremos con el conjunto test. En caso de obtener un mal resultado, ajustaremos el modelo con el conjunto train de nuevo, hasta volver a probarlos con test. Finalmente, probaremos nuestro modelo con valid, y ahí acabará nuestro trabajo.
 
 ```{r}
 #| label: tbl-resumen-variablesTrain
@@ -203,16 +204,15 @@ datos.valid=datos[indices.valid,]
 tbl_summary(datos.train)
 ```
 
-
 # Preguntas de Partida
 
-Para continuar con la práctica, una parte fundamental es analizar las preguntas que queremos resolver con nuestro modelo. Primero vamos a plantear algunas preguntas más generales y después analizaremos las relacionadas con nuestras variables respuesta y puede que otras.
+Para continuar con la práctica, una parte fundamental es analizar las preguntas que queremos resolver con nuestro modelo. Primero, vamos a plantear algunas preguntas más generales y, después, analizaremos las relacionadas con nuestras variables respuesta y puede que otras.
 
 ## Preguntas generales
 
 ¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?
 
-¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
+¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size), que puedan ser errores de medida y requieran tratamiento?
 
 ¿Hay algún sesgo evidente en los datos?
 
@@ -232,12 +232,11 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
 
-
 # Proceso de exploración
 
 ## Distribución demográfica
 
-Para analizar la distribución demográfica del genero y el estado civil utilizaremos un diagrama de barras, ya que son variables categóricas. En el caso de la edad, por tratarse de una variable continua, realizaremos un diagrama de caja y bigotes.
+Para analizar la distribución demográfica del género y del estado civil utilizaremos un diagrama de barras, ya que son variables categóricas. En el caso de la edad, por tratarse de una variable continua, realizaremos un diagrama de caja y bigotes.
 
 ```{r}
 #| label: fig-genero-zonas
@@ -297,10 +296,13 @@ ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
   theme(legend.position = "none") # Oculta la leyenda si los colores coinciden con el eje X
 ```
 
-## Cruces de todas las variables con Output
+## Cruce de todas las variables con Output {#cruce-de-todas-las-variables-con-output}
 
 ```{r}
+#| label: tbl-cruce-output
+#| tbl-cap: "Cruce de todas las variables con output."
 # Recuerda instalarlo en la consola primero: install.packages("gtsummary")
+
 library(gtsummary)
 library(dplyr)
 
@@ -316,7 +318,7 @@ datos.train %>%
   add_p()                 # (Opcional) Añade un test estadístico para ver si la relación es significativa
 ```
 
-A primera vista, teniendo en cuenta nuestro p-valor por categoría vamos a tomar como relación significativa uno menor a 0.05.
+A primera vista, teniendo en cuenta nuestro p-valor por categoría, vamos a tomar como relación significativa uno menor a 0.05.
 
 Por tanto, parece que existe una relación entre output y las siguientes categorías:
 
@@ -436,9 +438,11 @@ mapa
 htmltools::br()
 ```
 
-## Cruces de todas las variables con feedbackcon feedback
+## Cruce de todas las variables con feedback
 
 ```{r}
+#| label: tbl-cruce-feedback
+#| tbl-cap: "Cruce de todas las variables con feedback."
 # Recuerda instalarlo en la consola primero: install.packages("gtsummary")
 library(gtsummary)
 library(dplyr)
@@ -624,7 +628,7 @@ mapa_opiniones
 htmltools::br()
 ```
 
-## Cruces de las variables respuesta entre ellas
+## Cruce de las variables respuesta entre ellas
 
 ```{r}
 #| label: tbl-output-feedback
@@ -665,7 +669,7 @@ En cuanto al género, nuestro primer gráfico de barras @fig-genero-zonas nos mu
 
 El estado civil se distribuye de manera bastante similar en todas las zonas, como vemos en @fig-estadoCivil-zonas . El grupo más abundante es el de solteros, que en todas las zonas supera con creces a los otros dos. Le sigue el grupo de casados y hay una presencia mínima, casi residual, de personas que no quieren revelar su estado civil. Como hemos dicho anteriormente, en el norte es donde menos datos tenemos y en el sur donde más, de ahí las diferencias en los grupos.
 
-En el caso de la edad, según hemos visto en el gráfico de caja y bigotes @fig-edades-zonas , las medianas en todos los distritos están entre los 23 y los 25 años, siendo las zonas centro y oeste donde se concentra el público más joven, lo que se aprecia por su mediana cercana a los 23 años. En concreto, podemos observar que en la zona centro hay una concentración de gente aún más joven debido a la presencia de individuos cercanos a los 18 años. La zona este concentra un público ligeramente mayor, siendo su mediana de 25 años. Existen outlayers, personas cercanas a los 18 o a los 32, en todas las zonas aunque son casos minoritarios.
+En el caso de la edad, según hemos visto en el gráfico de caja y bigotes, @fig-edades-zonas , las medianas en todos los distritos están entre los 23 y los 25 años, siendo las zonas centro y oeste donde se concentra el público más joven, lo que se aprecia por su mediana cercana a los 23 años. En concreto, podemos observar que en la zona centro hay una concentración de gente aún más joven debido a la presencia de individuos cercanos a los 18 años. La zona este concentra un público ligeramente mayor, siendo su mediana de 25 años. Existen outlayers, personas cercanas a los 18 o a los 32, en todas las zonas aunque son casos minoritarios.
 
 Podemos concluir que, independientemente de la zona, el perfil predominante en este conjunto de datos es el del hombre soltero de en torno a 24 años.
 
@@ -673,7 +677,7 @@ Podemos concluir que, independientemente de la zona, el perfil predominante en e
 
 No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 5 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
 
-**¿Hay algún sesgo evidente en los datos**
+**¿Hay algún sesgo evidente en los datos?**
 
 Hemos podido observar que hay un caso muy claro entre estudiantes y trabajadores. Hay una gran mayoría de estudiantes, lo que es lógico al abundar las personas jóvenes en nuestros datos. Esta conclusión la hemos obtenido al analizar el resumen de nuestros datos al cargarlos en el apartado 1.2, ya que contamos con en torno a 200 estudiantes en nuestro conjunto de datos inicial, casi el doble que el siguiente grupo más numeroso, el de los empleados, que cuenta con tan solo 118. En el caso de nuestra partición, esta proporción se mantiene en nuestros datos de entrenamiento, como podemos ver en el resumen realizado en el apartado 2.1.
 
@@ -683,7 +687,7 @@ Sí, había una columna llamada X que era una copia de la columna output y la he
 
 **¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?**
 
-En base a nuestro gráfico de barras por categorias del apartado @fig-categoricas-output y a la tabla que lo precede podemos obtener las siguientes conclusiones.
+En base a nuestro gráfico de barras por categorias del [apartado 4.1.2](#cruce-de-todas-las-variables-con-output) y a la tabla que lo precede, podemos obtener las siguientes conclusiones.
 
 Por un lado, confirmamos que existe una relación entre la ocupación y la probabilidad de que el usuario repita un pedido. En el gráfico se ve claramente que los estudiantes son el grupo que más repite, siendo el grupo en el que más respuestas positivas hay. Le sigue el grupo de los empleados. En cambio, las amas de casa y los autónomos tienen una probabilidad mucho mayor de no repetir, siendo ambas barras del gráfico muy parecidas.
 
@@ -693,17 +697,17 @@ Ambos items tienen que ver ya que, habitualmente los estudiantes no tienen ingre
 
 **¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?**
 
-A partir de nuestra tabla de cruces y del gráfico de barras por categorías que hemos realizado en el apartado @fig-categoricas-output , podemos confirmar que el tamaño del nucleo familiar no influye significativamente en el resultado del output.
+A partir de nuestra tabla de cruces y del gráfico de barras por categorías que hemos realizado en el [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que el tamaño del nucleo familiar no influye significativamente en el resultado del output.
 
-Al observar los datos estadísticos, esta variable presenta un p-valor de 0.2. Como este valor es notablemente superior al umbral estándar de significación, que lo habiamos puesto en 0.05, se concluye que las oscilaciones en las respuestas no son estadísticamente relevantes y pueden deberse al azar o al propio ruido de la muestra.
+Al observar los datos estadísticos, [@tbl-cruce-output], esta variable presenta un p-valor de 0.2. Como este valor es notablemente superior al umbral estándar de significación, que lo habiamos puesto en 0.05, se concluye que las oscilaciones en las respuestas no son estadísticamente relevantes y pueden deberse al azar o al propio ruido de la muestra.
 
-Analizando el gráfico de barras, se aprecia que las familias de 2 y 3 miembros tienen barras de respuestas positivas mucho más largas, pero esto se debe simplemente a que son los grupos donde se concentra la mayor cantidad de clientes de nuestros datos. La tasa de éxito se mantiene alta y bastante estable (entre el 67% y el 83%) en casi todos los tamaños de núcleo familiar, a excepción del grupo de 6 miembros que muestra una caída debido a una presencia muy minoritaria de datos en la muestra.
+Analizando el gráfico de barras, [@fig-categoricas-output], se aprecia que las familias de 2 y 3 miembros tienen barras de respuestas positivas mucho más largas, pero esto se debe simplemente a que son los grupos donde se concentra la mayor cantidad de clientes de nuestros datos. La tasa de éxito se mantiene alta y bastante estable (entre el 67% y el 83%) en casi todos los tamaños de núcleo familiar, a excepción del grupo de 6 miembros que muestra una caída debido a una presencia muy minoritaria de datos en la muestra.
 
 **¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?**
 
-Si nos fijamos en el p-valor del género vemos que es de 0.9, mucho mayor que 0.05. Por lo que podemos afirmar que el género no va a influir en la variable objetivo output.
+Si nos fijamos en el p-valor del género vemos que es de 0.9, mucho mayor que 0.05, por lo que podemos afirmar que el género no va a influir en la variable objetivo output.
 
-Observando el gráfico de barras, vemos que la proporción de respuestas positivas es prácticamente idéntica en ambos grupos: las mujeres presentan una tasa de repetición del 74% (70 de 94) y los hombres un 75% (104 de 138). Aunque en el gráfico parece que los hombres tienen una presencia mucho mayor, es simplemente porque contamos con un mayor volumen de datos de clientes masculinos en nuestra muestra inicial, pero la tendencia y el comportamiento de compra es equivalente en ambos sexos.
+Observando el gráfico de barras, [@fig-categoricas-output], vemos que la proporción de respuestas positivas es prácticamente idéntica en ambos grupos: las mujeres presentan una tasa de repetición del 74% (70 de 94) y los hombres un 75% (104 de 138). Aunque en el gráfico parece que los hombres tienen una presencia mucho mayor, es simplemente porque contamos con un mayor volumen de datos de clientes masculinos en nuestra muestra inicial, pero la tendencia y el comportamiento de compra es equivalente en ambos sexos.
 
 Podemos concluir que el género es una variable irrelevante para el modelo, por lo que su inclusión no aportará ningún poder predictivo para determinar si un cliente repetirá o no un pedido.
 
@@ -711,19 +715,19 @@ Podemos concluir que el género es una variable irrelevante para el modelo, por 
 
 Podemos afirmar que existe una correlación entre la zona geográfica y la concentración de valoraciones negativas ya que el p-valor es de 0.031, que es menor que 0.05.
 
-En la tabla de cruces con feedback podemos ver que la zona Norte acumula una tasa de respuestas negativas del 34% (12 de 35 clientes), contrastando notablemente con el feedback negativo del resto de zonas geográficas, que varía entre el 9% y el 23%. Estas zonas geográficas muestran tasas de éxito mucho más consolidadas.
+En la tabla de cruces con feedback, [@tbl-cruce-feedback], podemos ver que la zona Norte acumula una tasa de respuestas negativas del 34% (12 de 35 clientes), contrastando notablemente con el feedback negativo del resto de zonas geográficas, que varía entre el 9% y el 23%. Estas zonas geográficas muestran tasas de éxito más consolidadas.
 
 La zona Sur lidera con un 90% de feedback favorable junto con la zona Este, que tiene un 86%, y la zona Centro que tiene 83% de ellas. Le sigue la zona Oeste con un 77% de feedback positivo.
 
-Estos datos quedan plasmados en los mapas que hemos elaborado, donde podemos distinguir puntos rojos, que representan al feedback de tipo negativo, en la zona Norte.
+Estos datos quedan plasmados en los mapas que hemos elaborado, donde podemos distinguir puntos rojos, que representan el feedback de tipo negativo, en la zona Norte.
 
-Luego podemos concluir que la zona Norte es el principal foco de insatisfacción, lo que nos va a ser útil para anticipar valoraciones negativas en el futuro.
+Luego, podemos concluir que la zona Norte es el principal foco de insatisfacción, lo que nos va a ser útil para anticipar valoraciones negativas en el futuro.
 
 **¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?**
 
-A partir de nuestra tabla de cruces con feedback y nuestro gráfico de barras por categorías, podemos confirmar que tanto el nivel educativo como el nivel de ingresos influyen en el feedback, pero no cumplen de forma lineal que a medida que sube el nivel de estos se vuelvan más críticos, como cabríamos esperar.
+A partir de nuestra tabla de cruces con feedback y nuestro gráfico de barras por categorías, [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que tanto el nivel educativo como el nivel de ingresos influyen en el feedback, pero no cumplen de forma lineal que a medida que sube el nivel de estos se vuelvan más críticos, como cabríamos esperar.
 
-En el caso del nivel educativo, su p-valor es de 0.044, justo por debajo del umbral marcado (0.05). Fijándonos en la tabla de cruces, vemos que aquellos que tienen un nivel educativo de Graduado son proporcionalmente los más criticos, teniendo un 24% de valoraciones negativas. Ahora bien, al subir el nivel de estudios, situándonos en los de Postgrado, vemos que estos se vuelven más conformes y registran solo un 12% de feedback negativo, llegando casi al 90% de feedback positivo (un 88%). El resto de categorias (Uneducated, School, Ph.D) presentan una muestra muy pequeña en comparación, por lo que no podemos sacar conclusiones definitivas.
+En el caso del nivel educativo, su p-valor es de 0.044, justo por debajo del umbral marcado (0.05). Fijándonos en la tabla de cruces, [@fig-categoricas-feedback], vemos que aquellos que tienen un nivel educativo de Graduado son proporcionalmente los más criticos, teniendo un 24% de valoraciones negativas. Ahora bien, al subir el nivel de estudios, situándonos en los de Postgrado, vemos que estos se vuelven más conformes y registran solo un 12% de feedback negativo, llegando casi al 90% de feedback positivo (un 88%). El resto de categorias (Uneducated, School, Ph.D) presentan una muestra muy pequeña en comparación, por lo que no podemos sacar conclusiones definitivas.
 
 En el caso del ingreso mensual, su p-valor es inferior a 0.001, luego va a influir en el tipo de feedback que obtengamos. En esta categoría, observamos que aquellos que no tienen ingresos mensuales (No Income) son los más satisfechos, con una representacion de feedback positivo del 93%. En cambio, los clientes que tienen ingresos medio-altos (25001-50000) son más exigentes, registrando un 34% de feedback negativo. Sin embargo, si volvemos a subir de nivel y nos sitúamos en aquellos que tienen ingresos altos (More than 50000), la exigencia vuelve a bajar, teniendo un feedback negativo del 23%. Aquellos que tienen un nivel de ingresos bajo (Below Rs. 10000) son los que presentan el mayor porcentaje de feedback negativo, con un 47%, aunque la cantidad de datos es pequeña.
 
@@ -732,6 +736,3 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 **¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?**
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
-
-
- 
