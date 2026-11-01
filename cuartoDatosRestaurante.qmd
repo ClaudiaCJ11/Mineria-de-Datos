@@ -736,3 +736,7 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 **¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?**
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
+
+# Uso de Inteligencia Artificial
+
+En este análisis exploratorio hemos utilizado la IA para ayudarnos con el código de R para mejorar el aspecto visual del qmd. Nosotras teníamos la idea pero ns faltaban los recursos para realizarlo, para ello, le pedimos el código de los gráficos, mapas y tablas. 
