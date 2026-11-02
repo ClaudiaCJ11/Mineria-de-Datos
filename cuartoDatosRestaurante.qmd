@@ -739,4 +739,4 @@ No, no todas las personas que repetirían el pedido han tenido un feedback posit
 
 # Uso de Inteligencia Artificial
 
-En este análisis exploratorio hemos utilizado la IA para ayudarnos con el código de R para mejorar el aspecto visual del qmd. Nosotras teníamos la idea pero ns faltaban los recursos para realizarlo, para ello, le pedimos el código de los gráficos, mapas y tablas. 
+En este análisis exploratorio hemos utilizado la IA para ayudarnos con el código de R para mejorar el aspecto visual del qmd. Nosotras teníamos la idea pero ns faltaban los recursos para realizarlo, para ello, le pedimos el código de los gráficos, mapas y tablas.
