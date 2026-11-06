@@ -50,6 +50,66 @@ legend(x = "topright",         # Posición
        col = seq_along(datos$output),          # Colores de las líneas
        lwd = 2)                # Ancho de las líneas
 
+
+
+library(dplyr)
+library(gtsummary)
+datos <- read.csv("datos_mineria.csv")
+datos <- datos %>% 
+  rename_with(tolower)
+
+#eliminamos la fila X porque es output duplicada
+datos <-datos %>% select(-x)
+
+#Cambiamos nombre de los datos
+datos <- datos %>% 
+  rename(marital_status=marital.status,
+         monthly_income=monthly.income,
+         education=educational.qualifications,
+         family_size=family.size,
+         pincode=pin.code,
+         customer_type=customer.type)
+
+#cambiamos los datos de caracteres a factores
+datos <- datos %>% 
+  mutate_if(is.character, as.factor)
+
+## ordenamos algunos factores
+datos <- datos %>%
+  mutate(
+    # Ordenar eje X: de menos a más educado
+    education = factor(education, 
+                       levels = c("Uneducated", "School", "Graduate", "Post Graduate", "Ph.D")),
+    
+    # Ordenar eje Y: de menos a más dinero
+    monthly_income = factor(monthly_income, 
+                            levels = c("No Income", "Below Rs.10000", "10001 to 25000", "25001 to 50000", "More than 50000"))
+  )
+
+tbl_summary(datos)
+
+datos <- datos %>%
+  mutate(zona_bangalore = case_when(
+    # Distrito Comercial, Shivajinagar, MG Road, Shanthi Nagar, etc.
+    pincode %in% c("560001", "560002", "560009", "560020", "560025", "560027", "560042", "560046", "560047", "560051", "560052", "560053", "560071") ~ "Centro",
+    
+    # Jayanagar, JP Nagar, Basavanagudi, Electronic City, Bannerghatta, BTM Layout
+    pincode %in% c("560004", "560011", "560028", "560029", "560030", "560041", "560050", "560061", "560062", "560068", "560069", "560070", "560076", "560078", "560085",  "560102", "560036", "560060", "560034", "560109") ~ "Sur",
+    
+    # Indiranagar, Koramangala, Whitefield, Marathahalli, Bellandur, HAL
+    pincode %in% c("560008", "560016", "560017", "560033", "560037", "560038", "560043", "560048", "560066", "560067", "560075", "560087", "560093", "560103", "560049", "560007", "560095") ~ "Este",
+    
+    # Malleswaram, Hebbal, Yelahanka, Jalahalli, Vidyaranyapura, Yeshwanthpur
+    pincode %in% c("560003", "560005", "560012", "560013", "560014", "560015", "560022", "560024", "560032", "560045", "560054", "560064", "560092", "560094", "560097", "560006", "560080", "560055") ~ "Norte",
+    
+    # Rajajinagar, Vijayanagar, Kengeri, Nayandahalli, Peenya
+    pincode %in% c("560010", "560018", "560021", "560023", "560026", "560039", "560040", "560044", "560058", "560072", "560073", "560079", "560086", "560091", "560098", "560104", "560100", "560056", "560096", "560019", "560059") ~ "Oeste",
+    
+    # Captura cualquier valor residual o mal escrito
+    TRUE ~ "Otras Zonas"
+  ))
+
+
 library(cluster)
 library(dplyr)
 set.seed(123)
@@ -76,6 +136,7 @@ library(factoextra)
 # Pasar directamente la matriz de disimilitud (Gower) a la función de evaluación
 fviz_nbclust(as.matrix(distancia_gower), FUNcluster = pam, method = "silhouette")
 #vemos q queremos 3 clusters diferentes porqye hay 3 puntos bien de diferenciados, el de 2 el del 3 y el del 4
+## en qué dimensiones lo pinta? PCA??
 
 
 # Aplicar PAM indicando que queremos 3 clusters
@@ -92,7 +153,7 @@ datos.train$Cluster <- as.factor(modelo_pam$clustering)
 
 # 3. Aplicar el clustering jerárquico
 # El método "ward.D2" agrupa minimizando la varianza interna de cada grupo, creando árboles muy limpios
-modelo_jerarquico <- hclust(distancia_gower, method = "ward.D2")
+modelo_jerarquico <- hclust(distancia_gower, method = "ward.D2") # complete
 
 #Analizamos las distancias entre los elementos de los diferentes 3 cluster que hemos hecho, vemos que cuadra guay
 
