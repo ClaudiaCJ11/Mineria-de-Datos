@@ -40,7 +40,7 @@ Primeramente, hemos cambiado los nombres de absolutamente todas las variables, e
 
 Por otro lado, nos dimos cuenta de que existía una columna repetida. La variable X era una copia de la variable output. Es por ello que la eliminamos para evitar redundancias.
 
-Por último, creamos una variable nueva llamada **zona_banaglore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: Norte, Sur, Este, Oeste y Centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
+Por último, creamos una variable nueva llamada **zona_bangalore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: Norte, Sur, Este, Oeste y Centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
 
 ```{r}
 #| label: tbl-resumen-variables
