@@ -675,7 +675,7 @@ Podemos concluir que, independientemente de la zona, el perfil predominante en e
 
 **¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?**
 
-No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 5 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
+No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 6 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
 
 **¿Hay algún sesgo evidente en los datos?**
 
