@@ -4,13 +4,14 @@ lang: es
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
 format:
   html:
+    embed-resources: true
     theme: journal
     toc: true
     toc-location: left
     toc-title: "Menú de navegación"
     code-fold: true       # Permite ocultar/mostrar el código de R con un botón
     code-tools: true      # Añade un botón arriba a la derecha para ver el código fuente completo.
-    df-print: paged       # Si imprimes dataframes enteros, los mostrará de forma paginada y bonita 
+    df-print: kable       # Si imprimes dataframes enteros, los mostrará de forma paginada y bonita 
     number-sections: true # Añade números automáticamente a tus títulos 
 execute:
   echo: false
@@ -108,25 +109,19 @@ datos <- datos %>%
 
 ```{r}
 #| label: mapa-barrios
-#| tbl-cap: "Mapa con la distribución de los barrios"
+#| fig-cap: "Mapa con la distribución de los barrios"
+
 library(dplyr)
-
-
-
 library(leaflet)
 
-
-# 1. Definir una paleta de colores para las 6 categorías (5 zonas + "Otras Zonas")
-# 1. Definir una paleta de colores asignando explícitamente cada zona
 # 1. Definir la paleta forzando el orden exacto de las categorías
 paleta_zonas <- colorFactor(
-  # Colores en orden: Centro(Rojo), Este(Verde), Norte(Morado), Oeste(Naranja), Sur(Azul), Otras(Gris)
   palette = c("#E41A1C", "#4DAF4A", "#984EA3", "#FF7F00", "blue", "#999999"),
   levels = c("Centro", "Este", "Norte", "Oeste", "Sur", "Otras Zonas")
 )
 
 leaflet(data = datos) %>%
-  addTiles() %>% 
+  addProviderTiles(providers$Esri.WorldTopoMap) %>%
   addCircleMarkers(
     lat = ~latitude,
     lng = ~longitude,
@@ -138,13 +133,12 @@ leaflet(data = datos) %>%
                    "<b>Zona:</b>", zona_bangalore)
   ) %>%
   addLegend(
-    position = "bottomright", 
-    pal = paleta_zonas, 
+    position = "bottomright",
+    pal = paleta_zonas,
     values = ~zona_bangalore,
     title = "Zonas de Bangalore",
     opacity = 1
   )
-htmltools::br()
 ```
 
 ## Descripción de las variables
@@ -177,7 +171,7 @@ htmltools::br()
 
 # Planteamiento inicial del EDA
 
-Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 14 variables diferentes, las 13 que ya venían más la que hemos creado (zona_bangalore). Todas ellas de tipo categórico, excepto age que es un entero. Trataremos pincode, latitude y longitude como categorías, a pesar de ser números, ya que nos proporcionan una ubicación. Es más, utilizaremos o pincode o la suma de longitude y latitude o zona_bangalore según cada caso. 
+Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 14 variables diferentes, las 13 que ya venían más la que hemos creado (zona_bangalore). Todas ellas de tipo categórico, excepto age que es un entero. Trataremos pincode, latitude y longitude como categorías, a pesar de ser números, ya que nos proporcionan una ubicación. Es más, utilizaremos o pincode o la suma de longitude y latitude o zona_bangalore según cada caso.
 
 Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
@@ -296,7 +290,6 @@ ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
   theme(legend.position = "none") # Oculta la leyenda si los colores coinciden con el eje X
 ```
 
-
 ## Cruce de las variables respuesta entre ellas
 
 ```{r}
@@ -329,7 +322,6 @@ ggplot(datos.train, aes(x = feedback, fill = output)) +
     fill = "Output"
   )
 ```
-
 
 ## Cruce de todas las variables con Output {#cruce-de-todas-las-variables-con-output}
 
@@ -405,18 +397,16 @@ Vamos a hacer lo mismo con la edad, que no es categórica
 #| label: fig-edad-output
 #| fig-cap: "Distribución de output en base a la edad."
 library(ggplot2)
-library(dplyr)
 
 ggplot(datos.train, aes(x = age, fill = output)) +
-  geom_bar(position = "dodge") + # Cambia a "fill" si prefieres ver porcentajes al 100%
-  theme_minimal() +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5)) + # Gira los números para evitar que se solapen
+  geom_histogram(binwidth = 2, position = "stack", color = "white") +
   labs(
     title = "Relación entre Edad y Output",
     x = "Edad",
     y = "Frecuencia",
     fill = "Output"
-  )
+  ) +
+  theme_minimal()
 ```
 
 Mapa para visualizar las zonas con output positivo o negativo
@@ -455,7 +445,7 @@ data_mapa <- data_mapa %>%
 
 # 4. Generamos el mapa interactivo usando la muestra limpia
 mapa <- leaflet(data_mapa) %>%
-  addTiles() %>% # Añade el mapa base
+  addProviderTiles(providers$Esri.WorldTopoMap) %>% # Añade el mapa base
   setView(lng = 77.5944, lat = 12.9716, zoom = 11) %>% # Centrado en Bangalore
   addCircleMarkers(
     lng = ~longitude,
@@ -536,9 +526,9 @@ library(ggplot2)
 library(dplyr)
 
 ggplot(datos.train, aes(x = age, fill = feedback)) +
-  geom_bar(position = "dodge") + # Cambia a "fill" si prefieres ver porcentajes al 100%
+  geom_histogram(binwidth = 2, position = "stack", color = "white") +
   theme_minimal() +
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5)) + # Gira los números para evitar que se solapen
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5)) +
   labs(
     title = "Relación entre Edad y Feedback",
     x = "Edad",
@@ -546,8 +536,6 @@ ggplot(datos.train, aes(x = age, fill = feedback)) +
     fill = "Feedback"
   )
 ```
-
-
 
 Mapa para cruzar el feedback con las coordenadas de longitud y latitud
 
@@ -566,7 +554,7 @@ data_mapa <- datos.train %>%
 
 # 2. Creamos el mapa con las capas nativas estables
 mapa_opiniones <- leaflet(data_mapa) %>%
-  addTiles() %>%  # <- CAMBIO AQUÍ: Servidor nativo que carga sí o sí
+  addProviderTiles(providers$Esri.WorldTopoMap) %>%  # <- CAMBIO AQUÍ: Servidor nativo que carga sí o sí
   setView(lng = 77.5944, lat = 12.9716, zoom = 12) %>% 
   
   addCircleMarkers(
