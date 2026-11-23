@@ -20,7 +20,9 @@ execute:
 editor: visual
 ---
 
-# Descripción y procedencia de los datos
+# Análisis Exploratorio de Datos
+
+## Descripción y procedencia de los datos
 
 Hemos elegido el dataset *"Online Food Ordering Dataset"* que proviene de la plataforma Kaggle[^1]. Los datos contienen información sobre clientes en la India y su comportamiento frente a las plataformas de entrega de comida a domicilio.
 
@@ -33,7 +35,7 @@ datos <- read.csv("datos_mineria.csv")
 head(datos)
 ```
 
-## Características de los datos y tratamiento previo de los mismos
+### Características de los datos y tratamiento previo de los mismos
 
 Hemos decidido tratar los datos antes de realizar ninguna operación.
 
@@ -141,7 +143,7 @@ leaflet(data = datos) %>%
   )
 ```
 
-## Descripción de las variables
+### Descripción de las variables
 
 - **age**: Edad del individuo, el mínimo es 18 y el máximo 33.
 
@@ -169,13 +171,13 @@ leaflet(data = datos) %>%
 
 - **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
-# Planteamiento inicial del EDA
+## Planteamiento inicial del EDA
 
 Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 14 variables diferentes, las 13 que ya venían más la que hemos creado (zona_bangalore). Todas ellas de tipo categórico, excepto age que es un entero. Trataremos pincode, latitude y longitude como categorías, a pesar de ser números, ya que nos proporcionan una ubicación. Es más, utilizaremos o pincode o la suma de longitude y latitude o zona_bangalore según cada caso.
 
 Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
-## Partición de los datos
+### Partición de los datos
 
 Contamos con un total de 388 muestras en nuestro conjunto de datos. Vamos a partir nuestro conjunto en tres nuevos subconjuntos: train, test y valid. Cada uno de estos nuevos subconjuntos va a tener una medida diferente, siendo train el mayor de ellos.
 
@@ -198,11 +200,11 @@ datos.valid=datos[indices.valid,]
 tbl_summary(datos.train)
 ```
 
-# Preguntas de Partida
+## Preguntas de Partida
 
 Para continuar con la práctica, una parte fundamental es analizar las preguntas que queremos resolver con nuestro modelo. Primero, vamos a plantear algunas preguntas más generales y, después, analizaremos las relacionadas con nuestras variables respuesta.
 
-## Preguntas generales
+### Preguntas generales
 
 ¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?
 
@@ -212,7 +214,7 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
 
-## Preguntas de variables respuesta
+### Preguntas de variables respuesta
 
 ¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?
 
@@ -226,9 +228,9 @@ Para continuar con la práctica, una parte fundamental es analizar las preguntas
 
 ¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
 
-# Proceso de exploración
+## Proceso de exploración
 
-## Distribución demográfica
+### Distribución demográfica
 
 Para analizar la distribución demográfica del género y del estado civil utilizaremos un diagrama de barras, ya que son variables categóricas. En el caso de la edad, por tratarse de una variable continua, realizaremos un diagrama de caja y bigotes.
 
@@ -290,7 +292,7 @@ ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
   theme(legend.position = "none") # Oculta la leyenda si los colores coinciden con el eje X
 ```
 
-## Cruce de las variables respuesta entre ellas
+### Cruce de las variables respuesta entre ellas
 
 ```{r}
 #| label: tbl-output-feedback
@@ -323,7 +325,7 @@ ggplot(datos.train, aes(x = feedback, fill = output)) +
   )
 ```
 
-## Cruce de todas las variables con Output {#cruce-de-todas-las-variables-con-output}
+### Cruce de todas las variables con Output {#cruce-de-todas-las-variables-con-output}
 
 ```{r}
 #| label: tbl-cruce-output
@@ -463,7 +465,7 @@ mapa
 htmltools::br()
 ```
 
-## Cruce de todas las variables con feedback
+### Cruce de todas las variables con feedback
 
 ```{r}
 #| label: tbl-cruce-feedback
@@ -587,7 +589,7 @@ mapa_opiniones
 htmltools::br()
 ```
 
-# Respuestas obtenidas
+## Respuestas obtenidas
 
 **¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?**
 
@@ -663,6 +665,69 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
 
-# Uso de Inteligencia Artificial
+# Reducción de dimensionalidad
+
+Para estudiar si existen perfiles de clientes con características similares usaremos la técnica del escalamiento multidimensional (MDS) debido a que nuestro dataset cuenta con variables categóricas y numéricas.
+
+Empezamos calculando las distancias entre los clientes mediante el coeficiente de Gower y representamos esas distancias en dos dimensiones excluyendo nuestras variables respuesta.
+
+## MDS coloreado por output
+
+```{r}
+#| label: mds-sin-ubicacion
+#| fig-cap: "Representación MDS de los clientes del conjunto de entrenamiento."
+#| fig-width: 8
+#| fig-height: 6
+
+library(cluster)
+library(ggplot2)
+library(dplyr)
+
+# Excluimos respuestas y variables geográficas para estudiar
+# primero la estructura basada en el perfil del cliente
+datos_mds <- datos.train %>%
+  select(-output, -feedback, -latitude, -longitude, -pincode, -zona_bangalore) %>%
+  mutate(across(where(is.character), as.factor))
+
+# Distancias de Gower: admite variables numéricas y categóricas
+dist_gower <- daisy(datos_mds, metric = "gower")
+
+# Reducimos la matriz de distancias a dos dimensiones
+mds <- cmdscale(dist_gower, k = 2, eig = TRUE)
+
+coordenadas_mds <- as.data.frame(mds$points)
+names(coordenadas_mds) <- c("Dimension1", "Dimension2")
+coordenadas_mds$output <- datos.train$output
+
+ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = output)) +
+  geom_point(alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(
+    title = "MDS de perfiles de clientes",
+    x = "Dimensión 1",
+    y = "Dimensión 2",
+    color = "Repite pedido"
+  )
+
+# Revisamos los autovalores para comprobar la calidad de la
+# representación en dos dimensiones
+head(mds$eig, 10)
+
+autovalores_positivos <- mds$eig[mds$eig > 0]
+porcentaje <- 100 * sum(autovalores_positivos[1:2]) / sum(autovalores_positivos)
+print(round(porcentaje, 2))
+
+```
+
+
+
+
+# Clustering
+
+# Aprendizaje no supervisado
+
+# Conclusiones y trabajo a futuro
+
+# Uso de Inteligencia Artificial (generalizarlo al trabajo entero al final)
 
 En este análisis exploratorio hemos utilizado la IA para ayudarnos con el código de R para mejorar el aspecto visual del qmd. Nosotras teníamos la idea pero nos faltaban los recursos para realizarlo, para ello, le pedimos el código de los gráficos, mapas y tablas.
