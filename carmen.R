@@ -131,6 +131,28 @@ datos_clustering <- datos.train %>%
 
 #matriz distancias gower
 distancia_gower <- daisy(datos_clustering, metric = "gower")
+
+library(ggplot2)
+
+# 1. Proyectar la matriz de Gower en 2 dimensiones
+mds_coords <- as.data.frame(cmdscale(distancia_gower, k = 2))
+colnames(mds_coords) <- c("Dim1", "Dim2")
+mds_coords$Cluster <- datos.train$Cluster
+
+# 2. Graficar los 3 clústeres con elipses de confianza
+ggplot(mds_coords, aes(x = Dim1, y = Dim2, color = Cluster)) +
+  geom_point(size = 2.5, alpha = 0.8) +
+  stat_ellipse(level = 0.80, linewidth = 0.8) +
+  scale_color_manual(values = c("#00AFBB", "#E7B800", "#FC4E07")) +
+  theme_minimal() +
+  labs(
+    title = "Mapa de Segmentación de Clientes (Proyección MDS)",
+    x = "Dimensión 1",
+    y = "Dimensión 2",
+    color = "Clúster"
+  )
+#analisis de la grafica
+#La proyección bidimensional mediante Escalado Multidimensional (MDS) confirma visualmente la consistencia de la segmentación en tres grupos. A lo largo de la Dimensión 1 (eje horizontal) se produce la separación más marcada: a la derecha (valores positivos) se aísla de forma muy nítida el Clúster 2 (adultos casados, empleados y con altos ingresos), mientras que a la izquierda (valores negativos) se concentran los dos perfiles jóvenes. Por su parte, la Dimensión 2 (eje vertical) logra diferenciar estos dos segmentos juveniles entre sí, situando en la parte inferior al Clúster 1 (hombres estudiantes/empleados con estudios de grado) y en la zona superior al Clúster 3 (mujeres estudiantes de posgrado), observándose un ligero y esperado solapamiento en la frontera entre ambos al compartir edad y estado civil.
 library(factoextra)
 
 # Pasar directamente la matriz de disimilitud (Gower) a la función de evaluación
