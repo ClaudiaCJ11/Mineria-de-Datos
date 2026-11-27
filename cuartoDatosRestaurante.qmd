@@ -719,12 +719,102 @@ print(round(porcentaje, 2))
 
 ```
 
-
-
-
 # Clustering
 
-# Aprendizaje no supervisado
+### Preparación y selección de las variables
+
+Para iniciar el análisis de segmentación de clientes bajo un enfoque de aprendizaje no supervisado, se ha utilizado exclusivamente el conjunto de entrenamiento (`datos.train`, compuesto por $N = 232$ observaciones) con el objetivo de evitar cualquier fuga de información (*data leakage*) hacia la muestra de evaluación.
+
+```{r}
+datos_clustering <- datos.train %>%
+  # 1. Excluir target y variables geográficas puras
+  select(-output,-feedback, -latitude, -longitude, -pincode) %>% 
+  # 2. Asegurar que las variables de texto sean tratadas como categorías
+  mutate(across(where(is.character), as.factor))
+
+```
+
+Respecto a la selección de atributos, se ha excluido la variable objetivo `output` , garantizando así que los grupos se formen únicamente a partir de las características intrínsecas de los consumidores y sin supervisión previa. También hemos omitido el uso de las variables espaciales redundantes (`latitude`, `longitude` y `pincode`), conservando en su lugar la agrupación geográfica (`zona_bangalore`) para evitar duplicidad de información y asegurar que todas las variables categóricas queden correctamente codificadas como factores.
+
+```{r}
+#| label: tbl-resumen-observaciones
+#| tbl-cap: "Resumen de observaciones por variable y categoría."
+
+library(dplyr)
+library(purrr)
+library(knitr)
+
+tabla_resumen <- map_dfr(names(datos_clustering), function(col_name) {
+  x <- datos_clustering[[col_name]]
+  
+  if (is.numeric(x)) {
+    tibble(
+      Variable = col_name,
+      Observaciones = paste0("Total válidas: ", sum(!is.na(x)))
+    )
+  } else {
+    conteos <- as.data.frame(table(x, useNA = "ifany"))
+    tibble(
+      Variable = col_name,
+      Observaciones = paste0(conteos$x, ": ", conteos$Freq)
+    )
+  }
+})
+
+kable(tabla_resumen, align = c("l", "l"))
+```
+
+### Cálculo de disimilitud(distancia)
+
+Dado que el conjunto de datos presenta una naturaleza mixta , combinando atributos cuantitativos con variables categóricas nominales y ordinales, no debemos utilizar la distancia euclídea ni algoritmos basados en medias aritméticas como *k*-means.
+
+En su lugar, se ha calculado una matriz de disimilitud mediante la **distancia de Gower** (`cluster::daisy`), una métrica diseñada específicamente para datos heterogéneos que pondera y combina distancias parciales según la tipología de cada variable. Esta métrica normaliza la diferencia absoluta por el rango en las variables numéricas y aplica una función indicatriz (0 si coinciden, 1 si no) en las categóricas. De este modo, todas las contribuciones quedan estandarizadas en el intervalo $[0, 1]$, garantizando que ninguna variable domine el agrupamiento por su escala de medida y obteniendo una medida de desemejanza equilibrada entre cada par de clientes.
+
+```{r}
+distancia_gower <- daisy(datos_clustering, metric = "gower")
+
+```
+
+### Determinación del número de clústeres ( k )
+
+Una vez obtenida la matriz de disimilitud mediante la distancia de Gower, el siguiente paso consiste en determinar el número óptimo de grupos ($k$) en los que segmentar a los clientes, dado que se trata de un parámetro desconocido que debe estimarse a partir de la estructura interna de los datos.
+
+Para abordar esta elección con ,en primer lugar vamos a utilizar el **método de la silueta promedio**, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
+
+```{r}
+library(factoextra)
+fviz_nbclust(as.matrix(distancia_gower), FUNcluster = pam, method = "silhouette")
+```
+
+En el gráfico de la anchura media de la silueta (*Average silhouette width*), se observa que el máximo global se alcanza en $k = 2$ con un valor próximo a $0.35$, lo que refleja una primera división macroscópica de la clientela en dos grandes bloques diferenciados (público joven sin ingresos frente a adultos con actividad laboral). Al incrementar el número de particiones a $k = 3$, el índice desciende hasta aproximadamente $0.24$, estabilizándose en torno a valores similares entre $k = 3$ y $k = 7$ antes de repuntar ligeramente en particiones demasiado atomizadas. No obstante, dado que un criterio estrictamente matemático de dos grupos resulta excesivamente general para diseñar estrategias comerciales diferenciadas, este indicador se complementa a continuación con el análisis del dendrograma jerárquico para evaluar la pertinencia de subdividir uno de esos bloques y fijar finalmente la segmentación en $k = 3$ clústeres.
+
+```{r}
+
+modelo_pam <- pam(distancia_gower, k = 3)
+
+datos.train$Cluster <- as.factor(modelo_pam$clustering)
+#modelo 1 con metodo ward
+modelo_jerarquico <- hclust(distancia_gower, method = "ward.D2") # complete
+
+fviz_dend(modelo_jerarquico,
+          k = 3,                 # Corta el árbol en 3 grupos (el número óptimo que descubriste)
+          cex = 0.5,             # Reduce el tamaño del texto para que no se superpongan las hojas
+          color_labels_by_k = TRUE, # Colorea las ramas según el grupo
+          rect = TRUE,           # Dibuja rectángulos alrededor de los clústeres
+          main = "Dendograma de Segmentación de Clientes")
+
+
+```
+
+Al inspeccionar el dendrograma generado mediante el método de vinculación de Ward, se confirma visualmente la estructura jerárquica de la muestra y se justifica el salto a tres segmentos. Si bien la primera bifurcación principal en la cima del árbol respalda la partición binaria sugerida por el índice de silueta, al descender por la rama derecha se observa una segunda división muy marcada a una altura cercana a 3. Esta división permite separar un bloque que, de otro modo, permanecería mezclado, dando lugar a **tres clústeres bien equilibrados y cohesivos** (delimitados por los recuadros discontinuos en rojo, verde y azul) cuyas uniones internas ocurren a alturas significativamente menores.
+
+De este modo, el corte en $k = 3$ logra el equilibrio óptimo entre rigor estadístico y granularidad comercial, capturando perfiles de clientes claramente diferenciados sin caer en una fragmentación excesiva.
+
+### Visualización de los grupos y sus nombres
+
+### Relación descriptiva y fidelidad
+
+# Aprendizaje no supervisado(el clustering es no supervisado, no se si deberiamos hacer un apartado grande o no y meter todo ahí)
 
 # Conclusiones y trabajo a futuro
 
