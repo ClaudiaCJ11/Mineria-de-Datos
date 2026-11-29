@@ -665,13 +665,12 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
 
+
 # Reducción de dimensionalidad
 
-Para estudiar si existen perfiles de clientes con características similares usaremos la técnica del escalamiento multidimensional (MDS) debido a que nuestro dataset cuenta con variables categóricas y numéricas.
+Para estudiar si existen perfiles de clientes con características similares usaremos la técnica del escalamiento multidimensional (MDS). Descartamos usar el análisis de componentes principales (PCA) porque está pensado para variables cuantitativas y en nuestro conjunto solo tenemos edad, el resto son categóricas. El MDS, parte de una matriz de distancias entre individuos, por lo que permite trabajar con datos mixtos si elegimos una distancia adecuada. Empezamos calculando las distancias entre los clientes mediante el coeficiente de Gower, que admite variables numéricas y categóricas a la vez ya que escala internamente las numéricas por su rango. Representamos esas distancias en dos dimensiones excluyendo nuestras variables respuesta (output y feedback), porque es una técnica no supervisada y queremos estudiar la estructura de los perfiles sin influencia de lo que se desea predecir. Excluimos también latitude, longitude, pincode y zona_bangalore, porque las cuatro describen la misma información geográfica y su inclusión le daría un peso excesivo a la ubicación frente al resto de características, de este modo analizamos primero el perfil propio del cliente.
 
-Empezamos calculando las distancias entre los clientes mediante el coeficiente de Gower y representamos esas distancias en dos dimensiones excluyendo nuestras variables respuesta.
-
-## MDS coloreado por output
+## MDS sin zona
 
 ```{r}
 #| label: mds-sin-ubicacion
@@ -687,7 +686,9 @@ library(dplyr)
 # primero la estructura basada en el perfil del cliente
 datos_mds <- datos.train %>%
   select(-output, -feedback, -latitude, -longitude, -pincode, -zona_bangalore) %>%
-  mutate(across(where(is.character), as.factor))
+  mutate(across(where(is.character), as.factor),
+         education = factor(education, ordered = TRUE),
+         monthly_income = factor(monthly_income, ordered = TRUE))
 
 # Distancias de Gower: admite variables numéricas y categóricas
 dist_gower <- daisy(datos_mds, metric = "gower")
@@ -699,14 +700,13 @@ coordenadas_mds <- as.data.frame(mds$points)
 names(coordenadas_mds) <- c("Dimension1", "Dimension2")
 coordenadas_mds$output <- datos.train$output
 
-ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = output)) +
-  geom_point(alpha = 0.8, size = 2.5) +
+ggplot(coordenadas_mds, aes(Dimension1, Dimension2)) +
+  geom_point(color = "steelblue", alpha = 0.8, size = 2.5) +
   theme_minimal() +
   labs(
-    title = "MDS de perfiles de clientes",
+    title = "Representación MDS de los clientes",
     x = "Dimensión 1",
-    y = "Dimensión 2",
-    color = "Repite pedido"
+    y = "Dimensión 2"
   )
 
 # Revisamos los autovalores para comprobar la calidad de la
@@ -719,9 +719,144 @@ print(round(porcentaje, 2))
 
 ```
 
+Los dos primeros autovalores son 11,37 y 7,63, y las dos dimensiones recogen el 55,10 % de la suma de los autovalores positivos. Lo que implica que casi la mitad de la información de las distancias originales no queda reflejada, por lo que dos clientes que aparecen cerca en el gráfico podrían no ser tan similares en realidad y las agrupaciones observadas deben tomarse como indicativas, no como definitivas.
+
+
+### Coloreado por output
+
+```{r}
+#| label: mds-sin-ubicacion-output
+#| fig-cap: "Representación MDS de los clientes del conjunto de entrenamiento coloreado por output"
+#| fig-width: 8
+#| fig-height: 6
+
+ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = output)) +
+  geom_point(alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(
+    title = "MDS de perfiles de clientes",
+    x = "Dimensión 1",
+    y = "Dimensión 2",
+    color = "Repite pedido"
+  )
+
+```
+
+En el gráfico los clientes forman varios agrupamientos pequeños, debido en buena parte a que muchos comparten las mismas combinaciones de categorías. Los colores de output se mezclan en la mayor parte del plano y no aparecen grupos claramente separados, aunque podemos ver una cierta tendencia, la zona izquierda está formada prácticamente  por clientes que repiten pedido, mientras que los que no repiten están más hacia la derecha. 
+
+
+### Coloreado por feedback
+
+```{r}
+#| label: mds-sin-ubicacion-feedback
+#| fig-cap: "Representación MDS de los clientes del conjunto de entrenamiento coloreado por feedback"
+#| fig-width: 8
+#| fig-height: 6
+
+# MDS coloreado según feedback
+coordenadas_mds$feedback <- datos.train$feedback
+
+ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = feedback)) +
+  geom_point(alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(
+    title = "MDS de perfiles de clientes según feedback",
+    x = "Dimensión 1",
+    y = "Dimensión 2",
+    color = "Feedback"
+  )
+
+
+```
+En el gráfico MDS coloreado según feedback, los clientes con valoraciones positivas y negativas aparecen repartidos por todo el plano, con algunos agrupamientos pequeños y sin grupos claramente separados. Hay más puntos positivos que negativos, lo que refleja el desbalance de la muestra. Se observa, una concentración de valoraciones negativas en la parte derecha del gráfico, la misma zona en la que se situaban los clientes que no repiten pedido, lo cual es coherente con la fuerte relación entre ambas variables respuesta. Aun así, en esta representación no vemos una separación visual marcada entre los clientes según su valoración.
+
+## MDS con zona
+
+Para ver si la ubicación aporta estructura a los perfiles de clientes, repetimos el MDS incluyendo la variable zona_bangalore. No incluimos pincode, latitude y longitude, ya que las cuatro variables describen la misma información geográfica y le darían un peso excesivo a la ubicación. 
+
+```{r}
+
+#| label: mds-con-ubicacion
+#| fig-cap: "Representación MDS de los clientes (con la zona incluida) del conjunto de entrenamiento."
+#| fig-width: 8
+#| fig-height: 6
+#| 
+datos_mds_zona <- datos.train %>%
+  select(-output, -feedback, -latitude, -longitude, -pincode) %>%
+  mutate(across(where(is.character), as.factor),
+         education = factor(education, ordered = TRUE),
+         monthly_income = factor(monthly_income, ordered = TRUE))
+
+dist_gower_zona <- daisy(datos_mds_zona, metric = "gower")
+mds_zona <- cmdscale(dist_gower_zona, k = 2, eig = TRUE)
+
+coord_zona <- as.data.frame(mds_zona$points)
+names(coord_zona) <- c("Dimension1", "Dimension2")
+coord_zona$output   <- datos.train$output
+coord_zona$feedback <- datos.train$feedback
+
+ggplot(coord_zona, aes(Dimension1, Dimension2)) +
+  geom_point(color = "steelblue", alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(title = "MDS con zona incluida",
+       x = "Dimensión 1", y = "Dimensión 2")
+
+autovalores_zona <- mds_zona$eig[mds_zona$eig > 0]
+porcentaje_zona <- 100 * sum(autovalores_zona[1:2]) / sum(autovalores_zona)
+
+print(round(head(mds_zona$eig, 10), 2))
+print(round(porcentaje_zona, 2))
+```
+Los dos primeros autovalores son 11,17 y 7,47, y las dos dimensiones recogen el 44,93 % de la suma de los autovalores positivos. Esto implica que más de la mitad de la información de las distancias originales no queda reflejada, por lo que dos clientes que aparecen cerca en el gráfico podrían no ser tan similares en realidad y las agrupaciones observadas deben tomarse como indicativas, no como definitivas. Este porcentaje es inferior al obtenido en el MDS sin la zona (55,10 %), lo que indica que al incluir la ubicación la información se reparte entre más dimensiones y la representación en dos dimensiones resulta menos fiel.
+
+### Coloreado por output
+
+```{r}
+#| label: mds-con-ubicacion-output
+#| fig-cap: "Representación MDS de los clientes (con la zona incluida) coloreado por output."
+#| fig-width: 8
+#| fig-height: 6
+
+ggplot(coord_zona, aes(Dimension1, Dimension2, color = output)) +
+  geom_point(alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(title = "MDS con zona incluida según output",
+       x = "Dimensión 1", y = "Dimensión 2",
+       color = "Repite pedido")
+```
+En el gráfico los clientes forman varios grupos compactos, sobre todo en la parte derecha, debido a que muchos comparten las mismas combinaciones de categorías. Los colores de output se mezclan en una parte del plano y no aparecen grupos completamente separados, aunque podemos ver una cierta tendencia, los clientes que no repiten pedido se concentran sobre todo en la zona izquierda mientras que los agrupamientos de la derecha están formados prácticamente por clientes que repiten. Aun así, en la zona izquierda también hay muchos clientes que repiten, por lo que la posición en el gráfico no basta por sí sola para distinguir a quienes repiten de quienes no.
+
+
+
+### Coloreado por feedback
+
+```{r}
+#| label: mds-con-ubicacion-feedback
+#| fig-cap: "Representación MDS de los clientes (con la zona incluida) coloreado por feedback."
+#| fig-width: 8
+#| fig-height: 6
+
+ggplot(coord_zona, aes(Dimension1, Dimension2, color = feedback)) +
+  geom_point(alpha = 0.8, size = 2.5) +
+  theme_minimal() +
+  labs(title = "MDS con zona incluida según feedback",
+       x = "Dimensión 1", y = "Dimensión 2",
+       color = "Feedback")
+```
+En este gráfico los clientes con valoraciones positivas y negativas están repartidos por todo el plano, con varios agrupamientos compactos y sin grupos claramente separados. Hay muchos más puntos positivos que negativos, lo que refleja el desbalance de la muestra. Podemos ver una concentración de valoraciones negativas en la parte izquierda del gráfico y algunos puntos dispersos en la parte inferior, mientras que los grandes agrupamientos de la derecha están formados prácticamente por valoraciones positivas. Estas zonas coinciden con las que ocupaban los clientes que no repiten pedido, que es coherente con la fuerte relación entre ambas variables respuesta. Aun así, incluso en la zona izquierda hay muchas valoraciones positivas mezcladas, por lo que en esta representación no vemos una separación visual marcada entre los clientes según su valoración.
+
+
+## Conclusión
+
+En conclusión, ambos MDS muestras resultados parecidos, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejorcon el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
+
+
+
+
+
 # Clustering
 
-### Preparación y selección de las variables
+## Preparación y selección de las variables
 
 Para iniciar el análisis de segmentación de clientes bajo un enfoque de aprendizaje no supervisado, se ha utilizado exclusivamente el conjunto de entrenamiento (`datos.train`, compuesto por $N = 232$ observaciones) con el objetivo de evitar cualquier fuga de información (*data leakage*) hacia la muestra de evaluación.
 
@@ -764,7 +899,7 @@ tabla_resumen <- map_dfr(names(datos_clustering), function(col_name) {
 kable(tabla_resumen, align = c("l", "l"))
 ```
 
-### Cálculo de disimilitud(distancia)
+## Cálculo de disimilitud (distancia)
 
 Dado que el conjunto de datos presenta una naturaleza mixta , combinando atributos cuantitativos con variables categóricas nominales y ordinales, no debemos utilizar la distancia euclídea ni algoritmos basados en medias aritméticas como *k*-means.
 
@@ -775,7 +910,7 @@ distancia_gower <- daisy(datos_clustering, metric = "gower")
 
 ```
 
-### Determinación del número de clústeres ( k )
+## Determinación del número de clústeres ( k )
 
 Una vez obtenida la matriz de disimilitud mediante la distancia de Gower, el siguiente paso consiste en determinar el número óptimo de grupos ($k$) en los que segmentar a los clientes, dado que se trata de un parámetro desconocido que debe estimarse a partir de la estructura interna de los datos.
 
@@ -810,11 +945,11 @@ Al inspeccionar el dendrograma generado mediante el método de vinculación de W
 
 De este modo, el corte en $k = 3$ logra el equilibrio óptimo entre rigor estadístico y granularidad comercial, capturando perfiles de clientes claramente diferenciados sin caer en una fragmentación excesiva.
 
-### Visualización de los grupos y sus nombres
+## Visualización de los grupos y sus nombres
 
-### Relación descriptiva y fidelidad
+## Relación descriptiva y fidelidad
 
-# Aprendizaje no supervisado(el clustering es no supervisado, no se si deberiamos hacer un apartado grande o no y meter todo ahí)
+# Aprendizaje supervisado
 
 # Conclusiones y trabajo a futuro
 
