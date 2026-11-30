@@ -665,7 +665,6 @@ Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios s
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
 
-
 # Reducción de dimensionalidad
 
 Para estudiar si existen perfiles de clientes con características similares usaremos la técnica del escalamiento multidimensional (MDS). Descartamos usar el análisis de componentes principales (PCA) porque está pensado para variables cuantitativas y en nuestro conjunto solo tenemos edad, el resto son categóricas. El MDS, parte de una matriz de distancias entre individuos, por lo que permite trabajar con datos mixtos si elegimos una distancia adecuada. Empezamos calculando las distancias entre los clientes mediante el coeficiente de Gower, que admite variables numéricas y categóricas a la vez ya que escala internamente las numéricas por su rango. Representamos esas distancias en dos dimensiones excluyendo nuestras variables respuesta (output y feedback), porque es una técnica no supervisada y queremos estudiar la estructura de los perfiles sin influencia de lo que se desea predecir. Excluimos también latitude, longitude, pincode y zona_bangalore, porque las cuatro describen la misma información geográfica y su inclusión le daría un peso excesivo a la ubicación frente al resto de características, de este modo analizamos primero el perfil propio del cliente.
@@ -721,7 +720,6 @@ print(round(porcentaje, 2))
 
 Los dos primeros autovalores son 11,37 y 7,63, y las dos dimensiones recogen el 55,10 % de la suma de los autovalores positivos. Lo que implica que casi la mitad de la información de las distancias originales no queda reflejada, por lo que dos clientes que aparecen cerca en el gráfico podrían no ser tan similares en realidad y las agrupaciones observadas deben tomarse como indicativas, no como definitivas.
 
-
 ### Coloreado por output
 
 ```{r}
@@ -742,8 +740,7 @@ ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = output)) +
 
 ```
 
-En el gráfico los clientes forman varios agrupamientos pequeños, debido en buena parte a que muchos comparten las mismas combinaciones de categorías. Los colores de output se mezclan en la mayor parte del plano y no aparecen grupos claramente separados, aunque podemos ver una cierta tendencia, la zona izquierda está formada prácticamente  por clientes que repiten pedido, mientras que los que no repiten están más hacia la derecha. 
-
+En el gráfico los clientes forman varios agrupamientos pequeños, debido en buena parte a que muchos comparten las mismas combinaciones de categorías. Los colores de output se mezclan en la mayor parte del plano y no aparecen grupos claramente separados, aunque podemos ver una cierta tendencia, la zona izquierda está formada prácticamente por clientes que repiten pedido, mientras que los que no repiten están más hacia la derecha.
 
 ### Coloreado por feedback
 
@@ -768,11 +765,12 @@ ggplot(coordenadas_mds, aes(Dimension1, Dimension2, color = feedback)) +
 
 
 ```
+
 En el gráfico MDS coloreado según feedback, los clientes con valoraciones positivas y negativas aparecen repartidos por todo el plano, con algunos agrupamientos pequeños y sin grupos claramente separados. Hay más puntos positivos que negativos, lo que refleja el desbalance de la muestra. Se observa, una concentración de valoraciones negativas en la parte derecha del gráfico, la misma zona en la que se situaban los clientes que no repiten pedido, lo cual es coherente con la fuerte relación entre ambas variables respuesta. Aun así, en esta representación no vemos una separación visual marcada entre los clientes según su valoración.
 
 ## MDS con zona
 
-Para ver si la ubicación aporta estructura a los perfiles de clientes, repetimos el MDS incluyendo la variable zona_bangalore. No incluimos pincode, latitude y longitude, ya que las cuatro variables describen la misma información geográfica y le darían un peso excesivo a la ubicación. 
+Para ver si la ubicación aporta estructura a los perfiles de clientes, repetimos el MDS incluyendo la variable zona_bangalore. No incluimos pincode, latitude y longitude, ya que las cuatro variables describen la misma información geográfica y le darían un peso excesivo a la ubicación.
 
 ```{r}
 
@@ -807,6 +805,7 @@ porcentaje_zona <- 100 * sum(autovalores_zona[1:2]) / sum(autovalores_zona)
 print(round(head(mds_zona$eig, 10), 2))
 print(round(porcentaje_zona, 2))
 ```
+
 Los dos primeros autovalores son 11,17 y 7,47, y las dos dimensiones recogen el 44,93 % de la suma de los autovalores positivos. Esto implica que más de la mitad de la información de las distancias originales no queda reflejada, por lo que dos clientes que aparecen cerca en el gráfico podrían no ser tan similares en realidad y las agrupaciones observadas deben tomarse como indicativas, no como definitivas. Este porcentaje es inferior al obtenido en el MDS sin la zona (55,10 %), lo que indica que al incluir la ubicación la información se reparte entre más dimensiones y la representación en dos dimensiones resulta menos fiel.
 
 ### Coloreado por output
@@ -824,9 +823,8 @@ ggplot(coord_zona, aes(Dimension1, Dimension2, color = output)) +
        x = "Dimensión 1", y = "Dimensión 2",
        color = "Repite pedido")
 ```
+
 En el gráfico los clientes forman varios grupos compactos, sobre todo en la parte derecha, debido a que muchos comparten las mismas combinaciones de categorías. Los colores de output se mezclan en una parte del plano y no aparecen grupos completamente separados, aunque podemos ver una cierta tendencia, los clientes que no repiten pedido se concentran sobre todo en la zona izquierda mientras que los agrupamientos de la derecha están formados prácticamente por clientes que repiten. Aun así, en la zona izquierda también hay muchos clientes que repiten, por lo que la posición en el gráfico no basta por sí sola para distinguir a quienes repiten de quienes no.
-
-
 
 ### Coloreado por feedback
 
@@ -843,16 +841,12 @@ ggplot(coord_zona, aes(Dimension1, Dimension2, color = feedback)) +
        x = "Dimensión 1", y = "Dimensión 2",
        color = "Feedback")
 ```
-En este gráfico los clientes con valoraciones positivas y negativas están repartidos por todo el plano, con varios agrupamientos compactos y sin grupos claramente separados. Hay muchos más puntos positivos que negativos, lo que refleja el desbalance de la muestra. Podemos ver una concentración de valoraciones negativas en la parte izquierda del gráfico y algunos puntos dispersos en la parte inferior, mientras que los grandes agrupamientos de la derecha están formados prácticamente por valoraciones positivas. Estas zonas coinciden con las que ocupaban los clientes que no repiten pedido, que es coherente con la fuerte relación entre ambas variables respuesta. Aun así, incluso en la zona izquierda hay muchas valoraciones positivas mezcladas, por lo que en esta representación no vemos una separación visual marcada entre los clientes según su valoración.
 
+En este gráfico los clientes con valoraciones positivas y negativas están repartidos por todo el plano, con varios agrupamientos compactos y sin grupos claramente separados. Hay muchos más puntos positivos que negativos, lo que refleja el desbalance de la muestra. Podemos ver una concentración de valoraciones negativas en la parte izquierda del gráfico y algunos puntos dispersos en la parte inferior, mientras que los grandes agrupamientos de la derecha están formados prácticamente por valoraciones positivas. Estas zonas coinciden con las que ocupaban los clientes que no repiten pedido, que es coherente con la fuerte relación entre ambas variables respuesta. Aun así, incluso en la zona izquierda hay muchas valoraciones positivas mezcladas, por lo que en esta representación no vemos una separación visual marcada entre los clientes según su valoración.
 
 ## Conclusión
 
 En conclusión, ambos MDS muestras resultados parecidos, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejorcon el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
-
-
-
-
 
 # Clustering
 
@@ -906,6 +900,7 @@ Dado que el conjunto de datos presenta una naturaleza mixta , combinando atribut
 En su lugar, se ha calculado una matriz de disimilitud mediante la **distancia de Gower** (`cluster::daisy`), una métrica diseñada específicamente para datos heterogéneos que pondera y combina distancias parciales según la tipología de cada variable. Esta métrica normaliza la diferencia absoluta por el rango en las variables numéricas y aplica una función indicatriz (0 si coinciden, 1 si no) en las categóricas. De este modo, todas las contribuciones quedan estandarizadas en el intervalo $[0, 1]$, garantizando que ninguna variable domine el agrupamiento por su escala de medida y obteniendo una medida de desemejanza equilibrada entre cada par de clientes.
 
 ```{r}
+library(cluster)
 distancia_gower <- daisy(datos_clustering, metric = "gower")
 
 ```
@@ -917,37 +912,166 @@ Una vez obtenida la matriz de disimilitud mediante la distancia de Gower, el sig
 Para abordar esta elección con ,en primer lugar vamos a utilizar el **método de la silueta promedio**, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
 
 ```{r}
+
+#| label: fig-silueta
+#| fig-cap: "Anchura media de la silueta según el número de clústeres."
+
 library(factoextra)
-fviz_nbclust(as.matrix(distancia_gower), FUNcluster = pam, method = "silhouette")
+
+fviz_nbclust(as.matrix(distancia_gower), FUNcluster = pam, method = "silhouette") +
+  labs(title = "Número óptimo de clústeres (Método de la Silueta)",
+       x = "Número de clústeres (k)",
+       y = "Anchura media de la silueta")
 ```
 
 En el gráfico de la anchura media de la silueta (*Average silhouette width*), se observa que el máximo global se alcanza en $k = 2$ con un valor próximo a $0.35$, lo que refleja una primera división macroscópica de la clientela en dos grandes bloques diferenciados (público joven sin ingresos frente a adultos con actividad laboral). Al incrementar el número de particiones a $k = 3$, el índice desciende hasta aproximadamente $0.24$, estabilizándose en torno a valores similares entre $k = 3$ y $k = 7$ antes de repuntar ligeramente en particiones demasiado atomizadas. No obstante, dado que un criterio estrictamente matemático de dos grupos resulta excesivamente general para diseñar estrategias comerciales diferenciadas, este indicador se complementa a continuación con el análisis del dendrograma jerárquico para evaluar la pertinencia de subdividir uno de esos bloques y fijar finalmente la segmentación en $k = 3$ clústeres.
 
+A continuación , procederemos analizando un dendograma. Antes de fijar la estructura jerárquica definitiva, compararemos visualmente distintos criterios de vinculación aglomerativa: enlace promedio (*average*), enlace completo (*complete*) y el método de Ward (`ward.D2`). Dado que la elección del método de enlace condiciona directamente la geometría del árbol, esta comparativa gráfica permite evaluar qué algoritmo produce segmentos equilibrados, compactos y con sentido para nuestro modelo.
+
 ```{r}
 
-modelo_pam <- pam(distancia_gower, k = 3)
+#| label: fig-comparativa-dendrogramas
+#| fig-cap: "Comparación de criterios de vinculación jerárquica (k = 3)."
+#| fig-width: 12
+#| fig-height: 4
 
-datos.train$Cluster <- as.factor(modelo_pam$clustering)
-#modelo 1 con metodo ward
-modelo_jerarquico <- hclust(distancia_gower, method = "ward.D2") # complete
+library(gridExtra)
 
-fviz_dend(modelo_jerarquico,
-          k = 3,                 # Corta el árbol en 3 grupos (el número óptimo que descubriste)
-          cex = 0.5,             # Reduce el tamaño del texto para que no se superpongan las hojas
-          color_labels_by_k = TRUE, # Colorea las ramas según el grupo
-          rect = TRUE,           # Dibuja rectángulos alrededor de los clústeres
-          main = "Dendograma de Segmentación de Clientes")
+# 1. Ajustar los tres modelos jerárquicos
+hc_avg  <- hclust(distancia_gower, method = "average")
+hc_comp <- hclust(distancia_gower, method = "complete")
+hc_ward <- hclust(distancia_gower, method = "ward.D2")
 
+# 2. Cortar el árbol de Ward en k = 3 y reetiquetar de forma interpretable:
+#    1 = jóvenes hombres/base, 2 = mayor edad media, 3 = mayoría mujeres
+g     <- cutree(hc_ward, k = 3)
+edad  <- tapply(datos.train$age, g, mean)
+c2    <- names(which.max(edad))
+resto <- setdiff(names(edad), c2)
+c3    <- names(which.max(sapply(resto, function(k) mean(datos.train$gender[g == k] == "Female"))))
+c1    <- setdiff(resto, c3)
 
+datos.train$Cluster <- factor(g, levels = c(c1, c2, c3), labels = c("1", "2", "3"))
+
+# 3. Paleta unificada para TODO el análisis (Azul, Rojo, Verde)
+pal <- c("1" = "#1F77B4", "2" = "#D62728", "3" = "#2CA02C")
+
+# Sincronizar los colores del dendrograma de Ward con el orden de aparición de las ramas
+orden_ward <- unique(as.character(datos.train$Cluster[hc_ward$order]))
+col_ward   <- unname(pal[orden_ward])
+
+p1 <- fviz_dend(hc_avg, k = 3, show_labels = FALSE, rect = TRUE, 
+                main = "Enlace Promedio (Average)")
+
+p2 <- fviz_dend(hc_comp, k = 3, show_labels = FALSE, rect = TRUE, 
+                main = "Enlace Completo (Complete)")
+
+p3 <- fviz_dend(hc_ward, k = 3, k_colors = col_ward, rect = TRUE, 
+                rect_border = col_ward, rect_fill = TRUE, show_labels = FALSE, 
+                main = "Método de Ward (ward.D2)")
+
+grid.arrange(p1, p2, p3, ncol = 3)
 ```
 
-Al inspeccionar el dendrograma generado mediante el método de vinculación de Ward, se confirma visualmente la estructura jerárquica de la muestra y se justifica el salto a tres segmentos. Si bien la primera bifurcación principal en la cima del árbol respalda la partición binaria sugerida por el índice de silueta, al descender por la rama derecha se observa una segunda división muy marcada a una altura cercana a 3. Esta división permite separar un bloque que, de otro modo, permanecería mezclado, dando lugar a **tres clústeres bien equilibrados y cohesivos** (delimitados por los recuadros discontinuos en rojo, verde y azul) cuyas uniones internas ocurren a alturas significativamente menores.
+Al comparar visualmente las tres estructuras jerárquicas obtenidas para $k = 3$, se observa con claridad por qué el método de Ward (`ward.D2`) es la opción más adecuada para este análisis. Este método produce tres segmentos notablemente más equilibrados, compactos y bien definidos, proporcionando una base mucho más sólida e interpretable para caracterizar los distintos perfiles de clientes.
 
-De este modo, el corte en $k = 3$ logra el equilibrio óptimo entre rigor estadístico y granularidad comercial, capturando perfiles de clientes claramente diferenciados sin caer en una fragmentación excesiva.
+Al inspeccionar el dendrograma generado mediante el método de vinculación de Ward, se confirma visualmente la estructura jerárquica de la muestra y se justifica la elección de tres grupos. Si bien la primera bifurcación principal en la cima del árbol respalda la partición binaria sugerida por el índice de silueta, al descender por la rama derecha se observa una segunda división muy marcada a una altura cercana a 3. Esta división permite separar un bloque que, de otro modo, permanecería mezclado, dando lugar a tres clústeres bien equilibrados y cohesivos (delimitados por los recuadros discontinuos en rojo, verde y azul) cuyas uniones internas ocurren a alturas significativamente menores.
+
+Para comprobar visualmente si los tres grupos son compactos y se separan bien entre sí, se proyectan los clientes en un plano con Escalado Multidimensional (MDS). Se parte de la matriz de distancias de Gower, que permite trabajar con variables mixtas, y el MDS la reduce a dos dimensiones conservando lo mejor posible las distancias originales. Sobre el gráfico se añaden elipses al 80% que marcan dónde se concentra la mayor parte de cada grupo.
+
+```{r}
+#| label: fig-mds-clusters
+#| fig-cap: "Proyección bidimensional (MDS) de los tres clústeres con elipses de dispersión al 80%."
+
+library(ggplot2)
+
+# Proyectar la matriz de Gower en 2 dimensiones (k = 2)
+mds_coords <- as.data.frame(cmdscale(distancia_gower, k = 2))
+colnames(mds_coords) <- c("Dim1", "Dim2")
+mds_coords$Cluster <- datos.train$Cluster
+
+ggplot(mds_coords, aes(x = Dim1, y = Dim2, color = Cluster)) +
+  geom_point(size = 2.5, alpha = 0.8) +
+  stat_ellipse(level = 0.80, linewidth = 0.8) +
+  scale_color_manual(values = pal) +
+  theme_minimal() +
+  labs(
+    title = "Mapa de Segmentación de Clientes (Proyección MDS)",
+    x = "Dimensión 1",
+    y = "Dimensión 2",
+    color = "Clúster"
+  )
+```
+
+El MDS confirma de forma visual que la segmentación en tres grupos es consistente. La Dimensión 1 (eje horizontal) es la que más separa: el Clúster 2 (amarillo) queda claramente aislado a la derecha, con valores positivos, mientras que los dos segmentos jóvenes quedan juntos a la izquierda. La Dimensión 2 (eje vertical) distingue entre esos dos grupos jóvenes: el Clúster 1 (turquesa) se sitúa en la parte inferior y el Clúster 3 (naranja) en la superior. Solo se observa un ligero solapamiento en la zona intermedia entre ambos, algo esperable porque comparten edad y estado civil.
 
 ## Visualización de los grupos y sus nombres
 
+La siguiente tabla compara los tres segmentos en todas las variables del análisis. Para las variables continuas se muestran la media y la desviación estándar, y para las categóricas, las frecuencias y los porcentajes dentro de cada clúster. Cada fila incluye además su p-valor (calculado por simulación de Monte Carlo), que indica si las diferencias entre grupos son estadísticamente significativas. Con esto podremos ver qué rasgos distinguen realmente a cada segmento antes de ponerles nombre.
+
+```{r}
+#| label: tbl-caracterizacion-clusters
+#| tbl-cap: "Caracterización demográfica y comportamental por clúster."
+
+library(gtsummary)
+
+datos.train %>%
+  select(-latitude, -longitude, -pincode, -feedback) %>% 
+  tbl_summary(
+    by = Cluster,
+    statistic = list(
+      all_continuous() ~ "{mean} ({sd})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    digits = all_continuous() ~ 1
+  ) %>%
+  add_p(test.args = all_categorical() ~ list(simulate.p.value = TRUE)) %>% 
+  bold_labels()
+```
+
+Todas las variables muestran diferencias estadísticamente significativas entre clústeres ($p < 0.05$), lo que respalda la existencia de tres perfiles de cliente bien diferenciados.
+
+El **Clúster 1 («Jóvenes profesionales de hogares pequeños»,** $N = 70$) está formado principalmente por hombres (71%) solteros (59%), con una edad media de 25.8 años. Trabajan en su totalidad en el ámbito profesional, ya sea como empleados (57%) o por cuenta propia (31%), con estudios de grado universitario (56%) o posgrado (41%). Sus ingresos mensuales se concentran mayoritariamente entre las 10.001 y 50.000 rupias (67% en conjunto) y residen en hogares pequeños de 1 a 3 personas (97%). Se distribuyen de forma repartida por las zonas Este (27%), Norte (24%), Oeste (21%) y Sur (21%), destacan por ser clientes habituales (`Regular`, 83%) y repiten pedido en el 67% de los casos (`output`).
+
+El **Clúster 2 («Adultos casados de familias numerosas»,** $N = 46$) es el segmento de mayor edad (27.1 años de media) y el único con ligero predominio femenino (52%), estando mayoritariamente casado (74%). Se compone de trabajadores empleados (63%), autónomos (26%) y amas de casa (11%), concentrando los niveles de ingresos más altos (el 69% supera las 25.000 rupias y un 39% rebasa las 50.000). A diferencia del resto, viven en núcleos familiares grandes de 4 a 6 miembros (94%) y se ubican principalmente en la zona Sur (46%). Aunque son clientes muy frecuentes (`Frequent`, 93%), presentan la tasa de repetición de compra más baja (54%).
+
+El **Clúster 3 («Estudiantes jóvenes sin ingresos»,** $N = 116$) es el grupo más numeroso y joven (22.6 años de media), integrado casi exclusivamente por personas solteras (98%) con ligero predominio masculino (57%). La totalidad de sus miembros son estudiantes (100%), por lo que la gran mayoría no declara ingresos propios (88%) y cursa estudios de posgrado (57%) o grado (39%). Viven en hogares de tamaño intermedio (2 a 4 personas en el 78% de los casos) y tienen su mayor presencia en la zona Centro (28%). Combinan clientes habituales (`Regular`, 58%) y frecuentes (`Frequent`, 38%), consolidándose como el segmento más fiel del restaurante con un 88% de repetición de compra.
+
+Gracias a esta caracterización, sustituimos las etiquetas numéricas originales por **«Jóvenes profesionales de hogares pequeños»** (Clúster 1), **«Adultos casados de familias numerosas»** (Clúster 2) y **«Estudiantes jóvenes sin ingresos»** (Clúster 3). Con estos perfiles, los resultados del análisis se pueden utilizar directamente para orientar estrategias comerciales diferenciadas.
+
 ## Relación descriptiva y fidelidad
+
+Una vez definidos y caracterizados los tres segmentos de clientes, el último paso del análisis no supervisado consiste en cruzar dichos perfiles con la variable objetivo `output` para evaluar su grado de fidelidad comercial. Para facilitar una comparación visual directa entre grupos de distinto tamaño muestral ($N = 70$, $N = 46$ y $N = 116$), se representa a continuación un gráfico de barras apiladas al 100 % que muestra la proporción relativa de clientes que repiten pedido frente a aquellos que no lo hacen en cada segmento.
+
+```{r}
+#| label: fig-fidelidad-clusters
+#| fig-cap: "Proporción de repetición de compra (output) según el perfil de cliente."
+
+library(ggplot2)
+library(scales)
+
+ggplot(datos.train, aes(x = Cluster, fill = output)) +
+  geom_bar(position = "fill", width = 0.65) +
+  scale_x_discrete(labels = c(
+    "1" = "Jóvenes profesionales\nde hogares pequeños\n(N = 70)",
+    "2" = "Adultos casados\nde familias numerosas\n(N = 46)",
+    "3" = "Estudiantes jóvenes\nsin ingresos\n(N = 116)"
+  )) +
+  scale_y_continuous(labels = percent_format()) +
+  scale_fill_manual(
+    values = c("No" = "#D62728", "Yes" = "#2CA02C"),
+    labels = c("No" = "No repite", "Yes" = "Sí repite")
+  ) +
+  theme_minimal(base_size = 12) +
+  labs(
+    title = "Tasa de repetición de pedido por segmento de cliente",
+    x = "Perfil de Cliente (Clúster)",
+    y = "Proporción de clientes",
+    fill = "¿Repite pedido?"
+  )
+```
+
+El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de retención según el perfil sociodemográfico del consumidor. El segmento de **«Estudiantes jóvenes sin ingresos»** ($N = 116$) destaca con claridad como el colectivo más fiel del restaurante, registrando una proporción de repetición cercana al **88 %** (en verde). En una posición intermedia se sitúan los **«Jóvenes profesionales de hogares pequeños»** ($N = 70$), quienes mantienen un comportamiento de recompra sólido en torno al **67 %**. Por el contrario, el grupo de **«Adultos casados de familias numerosas»** ($N = 46$) presenta el mayor desafío de fidelización al registrar la tasa de repetición más baja, situándose apenas en el **54 %** y concentrando casi la mitad de respuestas negativas (en rojo). Esta marcada disparidad confirma que la pertenencia a cada perfil condiciona fuertemente la probabilidad de volver a comprar y sirve de puente para abordar el modelado predictivo mediante aprendizaje supervisado.
 
 # Aprendizaje supervisado
 
