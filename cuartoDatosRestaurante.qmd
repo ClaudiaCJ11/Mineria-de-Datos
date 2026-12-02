@@ -846,7 +846,7 @@ En este gráfico los clientes con valoraciones positivas y negativas están repa
 
 ## Conclusión
 
-En conclusión, ambos MDS muestras resultados parecidos, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejorcon el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
+En conclusión, ambos MDS muestras resultados parecidos, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejor con el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
 
 # Clustering
 
@@ -909,7 +909,7 @@ distancia_gower <- daisy(datos_clustering, metric = "gower")
 
 Una vez obtenida la matriz de disimilitud mediante la distancia de Gower, el siguiente paso consiste en determinar el número óptimo de grupos ($k$) en los que segmentar a los clientes, dado que se trata de un parámetro desconocido que debe estimarse a partir de la estructura interna de los datos.
 
-Para abordar esta elección con ,en primer lugar vamos a utilizar el **método de la silueta promedio**, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
+Para abordar esta elección, en primer lugar vamos a utilizar el **método de la silueta promedio**, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
 
 ```{r}
 
@@ -1074,6 +1074,102 @@ ggplot(datos.train, aes(x = Cluster, fill = output)) +
 El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de retención según el perfil sociodemográfico del consumidor. El segmento de **«Estudiantes jóvenes sin ingresos»** ($N = 116$) destaca con claridad como el colectivo más fiel del restaurante, registrando una proporción de repetición cercana al **88 %** (en verde). En una posición intermedia se sitúan los **«Jóvenes profesionales de hogares pequeños»** ($N = 70$), quienes mantienen un comportamiento de recompra sólido en torno al **67 %**. Por el contrario, el grupo de **«Adultos casados de familias numerosas»** ($N = 46$) presenta el mayor desafío de fidelización al registrar la tasa de repetición más baja, situándose apenas en el **54 %** y concentrando casi la mitad de respuestas negativas (en rojo). Esta marcada disparidad confirma que la pertenencia a cada perfil condiciona fuertemente la probabilidad de volver a comprar y sirve de puente para abordar el modelado predictivo mediante aprendizaje supervisado.
 
 # Aprendizaje supervisado
+
+Una vez identificados los tres perfiles de clientes por clustering, comprobando que existen diferencias notables entre sus tasas de retención, pasamos a abordar el aprendizaje supervisado como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación. Para ello, excluimos nuestra otra variable objetivo, feedback, para evitar la llamada fuga de datos y no predecir una variable a partir de la otra, si no crear un modelo que prediga basándose solo en el perfil del cliente.
+
+También hemos decidido usar como ubicación únicamente la variable zona_bangalore, descartando pincode, latitude y longitude para evitar la duplicidad de información, como en el apartado de clustering.
+
+```{r}
+library(dplyr)
+library(caret)
+library(pROC)
+library(MASS) # Necesaria para Análisis Discriminante Lineal (lda)
+
+
+datos_train_aps <- datos.train %>%
+  dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
+  mutate(across(where(is.character), as.factor))
+
+datos_test_aps <- datos.test %>%
+  dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
+  mutate(across(where(is.character), as.factor))
+
+datos_valid_aps <- datos.valid %>%
+  dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
+  mutate(across(where(is.character), as.factor))
+
+
+clase_pos <- 'Yes'
+
+
+ctrl <- trainControl(
+  method = "cv",
+  number = 10,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary
+)
+```
+
+```{r}
+# --- MODELO 1: ANÁLISIS DISCRIMINANTE LINEAL (ADL) ---
+set.seed(123)
+mod_adl <- train(output ~ ., data = datos_train_aps, method = "lda", 
+                 metric = "ROC", trControl = ctrl)
+
+# Evaluamos en TEST
+pred_adl <- predict(mod_adl, newdata = datos_test_aps)
+prob_adl <- predict(mod_adl, newdata = datos_test_aps, type = "prob")[, "Yes"]
+
+confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
+auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
+```
+
+```{r}
+library(dplyr)
+library(caret)
+library(pROC)
+#library(MASS) # Necesaria para Análisis Discriminante Lineal (lda)
+
+# 1. Preparación de datos
+train_sup <- datos.train %>%
+  select(-feedback, -latitude, -longitude, -pincode) %>%
+  mutate(across(where(is.character), as.factor))
+
+
+
+clase_pos <- levels(train_sup$output)[2]
+
+# 2. Reglas de Validación Cruzada (10-Fold CV)
+ctrl <- trainControl(
+  method = "cv",
+  number = 10,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary
+)
+
+# --- MODELO 1: ANÁLISIS DISCRIMINANTE LINEAL (ADL) ---
+set.seed(123)
+mod_adl <- train(output ~ ., data = train_sup, method = "lda", 
+                 metric = "ROC", trControl = ctrl)
+
+# Evaluamos en TEST
+pred_adl <- predict(mod_adl, newdata = test_sup)
+prob_adl <- predict(mod_adl, newdata = test_sup, type = "prob")[, clase_pos]
+
+confusionMatrix(pred_adl, test_sup$output, positive = clase_pos)
+auc(roc(test_sup$output, prob_adl, quiet = TRUE))
+
+```
+
+```{r}
+test_sup <- datos.test %>%
+  select(-feedback, -latitude, -longitude, -pincode) %>%
+  mutate(across(where(is.character), as.factor))
+
+valid_sup <- datos.valid %>%
+  select(-feedback, -latitude, -longitude, -pincode) %>%
+  mutate(across(where(is.character), as.factor))
+```
 
 # Conclusiones y trabajo a futuro
 
