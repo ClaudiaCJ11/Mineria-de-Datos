@@ -1075,9 +1075,12 @@ El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de 
 
 # Aprendizaje supervisado
 
-Una vez identificados los tres perfiles de clientes por clustering, comprobando que existen diferencias notables entre sus tasas de retención, pasamos a abordar el aprendizaje supervisado como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación. Para ello, excluimos nuestra otra variable objetivo, feedback, para evitar la llamada fuga de datos y no predecir una variable a partir de la otra, si no crear un modelo que prediga basándose solo en el perfil del cliente.
+Una vez identificados los tres perfiles de clientes mediante el  análisis de clústeresnos, iniciamos el bloque de aprendizaje supervisado, lo trataremos como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación.
 
-También hemos decidido usar como ubicación únicamente la variable zona_bangalore, descartando pincode, latitude y longitude para evitar la duplicidad de información, como en el apartado de clustering.
+Para construir modelos, excluiremos feedback que es la otra variable respuesta que vimos que estaba relacionada con output. Así evitamos que el modelo se apoye en otra valoración del cliente y centramos la predicción en su perfil. En cuanto a la ubicación, conservamos únicamente zona_bangalore y descartamos pincode, latitude y longitude, para evitar incluir varias variables que representan información geográfica similar.
+
+## Análisis Discriminante Lineal (ADL)
+Como primer modelo, aplicamos el análisis discriminante lineal para clasificar a los clientes según sus características y estimar si repetirán su compra.
 
 ```{r}
 library(dplyr)
@@ -1085,22 +1088,22 @@ library(caret)
 library(pROC)
 library(MASS) # Necesaria para Análisis Discriminante Lineal (lda)
 
-
 datos_train_aps <- datos.train %>%
   dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
-  mutate(across(where(is.character), as.factor))
+  mutate(across(where(is.character), as.factor))%>%
+  mutate(output = factor(output, levels = c("Yes", "No")))
 
 datos_test_aps <- datos.test %>%
   dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
-  mutate(across(where(is.character), as.factor))
+  mutate(across(where(is.character), as.factor))%>%
+  mutate(output = factor(output, levels = c("Yes", "No")))
 
 datos_valid_aps <- datos.valid %>%
   dplyr::select(-feedback, -latitude, -longitude, -pincode, -any_of("Cluster")) %>%
-  mutate(across(where(is.character), as.factor))
-
+  mutate(across(where(is.character), as.factor))%>%
+  mutate(output = factor(output, levels = c("Yes", "No")))
 
 clase_pos <- 'Yes'
-
 
 ctrl <- trainControl(
   method = "cv",
@@ -1113,8 +1116,7 @@ ctrl <- trainControl(
 ```{r}
 # --- MODELO 1: ANÁLISIS DISCRIMINANTE LINEAL (ADL) ---
 set.seed(123)
-mod_adl <- train(output ~ ., data = datos_train_aps, method = "lda", 
-                 metric = "ROC", trControl = ctrl)
+mod_adl <- train(output ~ ., data = datos_train_aps, method = "lda",metric = "ROC", trControl = ctrl)
 
 # Evaluamos en TEST
 pred_adl <- predict(mod_adl, newdata = datos_test_aps)
@@ -1123,53 +1125,88 @@ prob_adl <- predict(mod_adl, newdata = datos_test_aps, type = "prob")[, "Yes"]
 confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
 auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
 ```
+En el conjunto test, el modelo nos da una exactitud del 71,4 % y un AUC de 0,571, lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán. Aunque ha detectado correctamente el 80,3 % de los clientes que sí repiten, pero solo clasificó correctamente el 18,2% de los clientes que no repiten el pedido. Además, como el 85,7 % de los casos el cliente sí repite pedido, la exactitud del modelo (71,4%) es inferior a la que se obtendría siempre con output = Yes. Por tanto, estos resultados indican que el modelo todavía tiene una capacidad predictiva limitada y deben interpretarse con cautela.
+
+## Regresión Logística
+
+A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra.
 
 ```{r}
-library(dplyr)
-library(caret)
-library(pROC)
-#library(MASS) # Necesaria para Análisis Discriminante Lineal (lda)
-
-# 1. Preparación de datos
-train_sup <- datos.train %>%
-  select(-feedback, -latitude, -longitude, -pincode) %>%
-  mutate(across(where(is.character), as.factor))
-
-
-
-clase_pos <- levels(train_sup$output)[2]
-
-# 2. Reglas de Validación Cruzada (10-Fold CV)
-ctrl <- trainControl(
-  method = "cv",
-  number = 10,
-  classProbs = TRUE,
-  summaryFunction = twoClassSummary
+set.seed(123)
+mod_logistico <- train(
+  output ~ .,
+  data = datos_train_aps,
+  method = "glm",
+  family = binomial(),
+  metric = "ROC",
+  trControl = ctrl
 )
 
-# --- MODELO 1: ANÁLISIS DISCRIMINANTE LINEAL (ADL) ---
-set.seed(123)
-mod_adl <- train(output ~ ., data = train_sup, method = "lda", 
-                 metric = "ROC", trControl = ctrl)
+prob_logistico <- predict(
+  mod_logistico,
+  newdata = datos_test_aps,
+  type = "prob"
+)[, "Yes"]
 
-# Evaluamos en TEST
-pred_adl <- predict(mod_adl, newdata = test_sup)
-prob_adl <- predict(mod_adl, newdata = test_sup, type = "prob")[, clase_pos]
+pred_logistico <- factor(
+  ifelse(prob_logistico >= 0.5, "Yes", "No"),
+  levels = c("Yes", "No")
+)
 
-confusionMatrix(pred_adl, test_sup$output, positive = clase_pos)
-auc(roc(test_sup$output, prob_adl, quiet = TRUE))
+confusionMatrix(
+  pred_logistico,
+  datos_test_aps$output,
+  positive = "Yes"
+)
 
+auc(roc(
+  datos_test_aps$output,
+  prob_logistico,
+  levels = c("No", "Yes"),
+  direction = "<",
+  quiet = TRUE
+))
 ```
+En test, hemos obtenido una exactitud del 72,7 % y un AUC de 0,538, por lo que su capacidad para distinguir entre quienes repiten la compra y quienes es limitada. El modelo identificó correctamente al 81,8 % de los clientes que sí repiten, pero solo al 18,2 % de quienes no repiten. Además, como el 85,7 % de los casos corresponde a clientes que sí vuelven a comprar, el modelo no supera la exactitud que se obtendría prediciendo esa respuesta para todos. Por tanto, el rendimiento en este conjunto test es bajo.
+
+## Comparativa ADL y Regresión Logística
 
 ```{r}
-test_sup <- datos.test %>%
-  select(-feedback, -latitude, -longitude, -pincode) %>%
-  mutate(across(where(is.character), as.factor))
+library(pROC)
+library(ggplot2)
 
-valid_sup <- datos.valid %>%
-  select(-feedback, -latitude, -longitude, -pincode) %>%
-  mutate(across(where(is.character), as.factor))
+roc_adl <- roc(
+  datos_test_aps$output, prob_adl,
+  levels = c("No", "Yes"), direction = "<"
+)
+
+roc_logistico <- roc(
+  datos_test_aps$output, prob_logistico,
+  levels = c("No", "Yes"), direction = "<"
+)
+
+ggroc(
+  list("ADL" = roc_adl, "Regresión logística" = roc_logistico),
+  legacy.axes = TRUE,
+  aes = "color",
+  linewidth = 1
+) +
+  geom_abline(
+    slope = 1, intercept = 0,
+    linetype = "dashed", color = "gray50"
+  ) +
+  labs(
+    title = "Curvas ROC de los modelos de clasificación",
+    x = "Especificidad",
+    y = "Sensibilidad",
+    color = "Modelo"
+  ) +
+  theme_minimal()
 ```
+Las curvas ROC de ambos modelos están cerca de la diagonal, lo que indica que su capacidad para distinguir entre los clientes que repiten la compra y los que no es limitada. El ADL presenta un AUC ligeramente superior al de la regresión logística (0,57 frente a 0,54), aunque la diferencia es pequeña. Por ello, como hemos visto antes, ninguno de los modelos muestra un rendimiento claramente mejor que el azar, por lo debemos interpretar las predicciones con cuidado.
+
+## Árboles de decisión (creo)
+
 
 # Conclusiones y trabajo a futuro
 
