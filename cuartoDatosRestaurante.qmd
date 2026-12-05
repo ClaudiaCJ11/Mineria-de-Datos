@@ -1075,11 +1075,12 @@ El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de 
 
 # Aprendizaje supervisado
 
-Una vez identificados los tres perfiles de clientes mediante el  análisis de clústeresnos, iniciamos el bloque de aprendizaje supervisado, lo trataremos como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación.
+Una vez identificados los tres perfiles de clientes mediante el análisis de clústeres, iniciamos el bloque de aprendizaje supervisado, lo trataremos como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación.
 
 Para construir modelos, excluiremos feedback que es la otra variable respuesta que vimos que estaba relacionada con output. Así evitamos que el modelo se apoye en otra valoración del cliente y centramos la predicción en su perfil. En cuanto a la ubicación, conservamos únicamente zona_bangalore y descartamos pincode, latitude y longitude, para evitar incluir varias variables que representan información geográfica similar.
 
 ## Análisis Discriminante Lineal (ADL)
+
 Como primer modelo, aplicamos el análisis discriminante lineal para clasificar a los clientes según sus características y estimar si repetirán su compra.
 
 ```{r}
@@ -1125,13 +1126,15 @@ prob_adl <- predict(mod_adl, newdata = datos_test_aps, type = "prob")[, "Yes"]
 confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
 auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
 ```
-En el conjunto test, el modelo nos da una exactitud del 71,4 % y un AUC de 0,571, lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán. Aunque ha detectado correctamente el 80,3 % de los clientes que sí repiten, pero solo clasificó correctamente el 18,2% de los clientes que no repiten el pedido. Además, como el 85,7 % de los casos el cliente sí repite pedido, la exactitud del modelo (71,4%) es inferior a la que se obtendría siempre con output = Yes. Por tanto, estos resultados indican que el modelo todavía tiene una capacidad predictiva limitada y deben interpretarse con cautela.
+
+En el conjunto test, el modelo nos da una exactitud del 71,4 % y un AUC de 0,571, lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y clientes que no lo harán. Aunque ha detectado correctamente el 80,3 % de los clientes que sí repiten, solo ha clasificado correctamente el 18,2% de los clientes que no repiten pedido. Además, como el 85,7 % de los casos el cliente sí repite pedido, la exactitud del modelo (71,4%) es inferior a la que se obtendría siempre con output = Yes. Por tanto, estos resultados indican que el modelo todavía tiene una capacidad predictiva limitada y deben interpretarse con cautela.
 
 ## Regresión Logística
 
 A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra.
 
 ```{r}
+# --- MODELO 2: REGRESIÓN ANALÍSTICA ---
 set.seed(123)
 mod_logistico <- train(
   output ~ .,
@@ -1167,7 +1170,8 @@ auc(roc(
   quiet = TRUE
 ))
 ```
-En test, hemos obtenido una exactitud del 72,7 % y un AUC de 0,538, por lo que su capacidad para distinguir entre quienes repiten la compra y quienes es limitada. El modelo identificó correctamente al 81,8 % de los clientes que sí repiten, pero solo al 18,2 % de quienes no repiten. Además, como el 85,7 % de los casos corresponde a clientes que sí vuelven a comprar, el modelo no supera la exactitud que se obtendría prediciendo esa respuesta para todos. Por tanto, el rendimiento en este conjunto test es bajo.
+
+En test, hemos obtenido una exactitud del 72,7 % y un AUC de 0,538, por lo que su capacidad para distinguir entre quienes repiten la compra y quienes no es limitada. El modelo identificó correctamente al 81,8 % de los clientes que sí repiten, pero solo al 18,2 % de quienes no repiten. Además, como el 85,7 % de los casos corresponde a clientes que sí vuelven a comprar, el modelo no supera la exactitud que se obtendría prediciendo esa respuesta para todos. Por tanto, el rendimiento en este conjunto test es bajo.
 
 ## Comparativa ADL y Regresión Logística
 
@@ -1197,16 +1201,63 @@ ggroc(
   ) +
   labs(
     title = "Curvas ROC de los modelos de clasificación",
-    x = "Especificidad",
+    x = "1-Especificidad",
     y = "Sensibilidad",
     color = "Modelo"
   ) +
   theme_minimal()
 ```
-Las curvas ROC de ambos modelos están cerca de la diagonal, lo que indica que su capacidad para distinguir entre los clientes que repiten la compra y los que no es limitada. El ADL presenta un AUC ligeramente superior al de la regresión logística (0,57 frente a 0,54), aunque la diferencia es pequeña. Por ello, como hemos visto antes, ninguno de los modelos muestra un rendimiento claramente mejor que el azar, por lo debemos interpretar las predicciones con cuidado.
 
-## Árboles de decisión (creo)
+Las curvas ROC de ambos modelos están cerca de la diagonal, lo que indica que sus capacidades para distinguir entre los clientes que repiten la compra y los que no, es limitada. El ADL presenta un AUC ligeramente superior al de la regresión logística (0,57 frente a 0,54), aunque la diferencia es pequeña. Por ello, como hemos visto antes, ninguno de los modelos muestra un rendimiento claramente mejor que el azar, por lo que debemos interpretar las predicciones con cuidado.
 
+El fuerte desbalanceo de clases que hemos observado en estos modelos, con 85,7 % de casos positivos frente a un 14,3 % de negativos, las predicciones hacia la clase mayoritaria; y por otro, **es posible que la relación entre las características sociodemográficas y la decisión de recompra no siga un patrón estrictamente lineal**. Por ello, a continuación exploraremos modelos no lineales capaces de capturar interacciones más complejas entre variables, comenzando por un Árbol de Decisión e incorporando técnicas de sobremuestreo (upsampling) dentro de la validación cruzada para equilibrar el aprendizaje."
+
+## Árbol de decisión
+
+```{r}
+# 1. Nuevo control de entrenamiento con balanceo (sobremuestreo de la clase minoritaria)
+ctrl_bal <- trainControl(
+  method = "cv",
+  number = 10,
+  classProbs = TRUE,
+  summaryFunction = twoClassSummary,
+  sampling = "up"
+)
+
+# Buscamos hiperparámetro
+set.seed(123)
+grid_arbol <- expand.grid(cp = c(0.001, 0.005, 0.01, 0.02, 0.05, 0.1))
+
+mod_arbol <- train(
+  output ~ ., 
+  data = datos_train_aps,
+  method = "rpart",
+  metric = "ROC",
+  tuneGrid = grid_arbol,
+  trControl = ctrl_bal
+)
+
+# Vemos el mejor cp y graficamos la búsqueda
+mod_arbol$bestTune
+plot(mod_arbol)
+
+```
+
+```{r fig.width=12, fig.height=7}
+# 3. Evaluación en TEST
+pred_arbol <- predict(mod_arbol, newdata = datos_test_aps)
+prob_arbol <- predict(mod_arbol, newdata = datos_test_aps, type = "prob")[, "Yes"]
+
+confusionMatrix(pred_arbol, datos_test_aps$output, positive = clase_pos)
+auc(roc(datos_test_aps$output, prob_arbol, levels = c("No", "Yes"), direction = "<", quiet = TRUE))
+
+
+```
+
+```{r}
+library(rpart.plot)
+rpart.plot(mod_arbol$finalModel, extra = 106)
+```
 
 # Conclusiones y trabajo a futuro
 
