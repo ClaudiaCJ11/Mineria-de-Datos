@@ -1210,9 +1210,17 @@ ggroc(
 
 Las curvas ROC de ambos modelos están cerca de la diagonal, lo que indica que sus capacidades para distinguir entre los clientes que repiten la compra y los que no, es limitada. El ADL presenta un AUC ligeramente superior al de la regresión logística (0,57 frente a 0,54), aunque la diferencia es pequeña. Por ello, como hemos visto antes, ninguno de los modelos muestra un rendimiento claramente mejor que el azar, por lo que debemos interpretar las predicciones con cuidado.
 
-El fuerte desbalanceo de clases que hemos observado en estos modelos, con 85,7 % de casos positivos frente a un 14,3 % de negativos, las predicciones hacia la clase mayoritaria; y por otro, **es posible que la relación entre las características sociodemográficas y la decisión de recompra no siga un patrón estrictamente lineal**. Por ello, a continuación exploraremos modelos no lineales capaces de capturar interacciones más complejas entre variables, comenzando por un Árbol de Decisión e incorporando técnicas de sobremuestreo (upsampling) dentro de la validación cruzada para equilibrar el aprendizaje."
+El fuerte desbalanceo de clases que hemos observado en estos modelos, con 85,7 % de casos positivos frente a un 14,3 % de negativos, hace que se produzca un sesgo a favor de la clase mayoritaria, que es que el cliente repita pedido.
 
-## Árbol de decisión
+Como tras esta comparación hemos visto que ambos modelos tienen una predicción cercana al azar (AUC≈0,5) , vamos a proceder a aplicar modelos no lineales, que nos permitan hallar interacciones entre variables que estos modelos no han detectado.
+
+, comenzando por un Árbol de Decisión e incorporando técnicas de sobremuestreo (upsampling) dentro de la validación cruzada para equilibrar el aprendizaje."
+
+## Árbol de Decisión
+
+En primer lugar, vamos a comenzar con un árbol de decisión, que es un modelo sencillo de interpretar y con el que vamos a poder observar qué variables discriminan más las clases.
+
+Para corregir el sesgo ya mencionado, incorporamos sobremuestreo (upsampling) dentro de la validación cruzada, y vamos a realizar una búsqueda del hiperparámetro cp, optimizando el AUC-ROC, y empleando el índice de Gini como criterio de división para controlar el tamaño de nuestro árbol y evitar un sobreajuste.
 
 ```{r}
 # 1. Nuevo control de entrenamiento con balanceo (sobremuestreo de la clase minoritaria)
@@ -1239,9 +1247,15 @@ mod_arbol <- train(
 
 # Vemos el mejor cp y graficamos la búsqueda
 mod_arbol$bestTune
-plot(mod_arbol)
+plot( mod_arbol,
+  main = "Búsqueda de hiperparámetros del Árbol de Decisión",
+  xlab = "Parámetro de complejidad (cp)",
+  ylab = "AUC-ROC (Validación cruzada)")
+
 
 ```
+
+Una vez hemos evaluado mediante Grid Search y validación cruzada de diez pliegues, distintos valores del parámetro de complejidad (cp), mostramos en este gráfico los respectivos AUC-ROC de los distintos valores del parámetro. Observamos que el máximo rendimiento se alcanza en 0,001, con un ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10. Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
 
 ```{r fig.width=12, fig.height=7}
 # 3. Evaluación en TEST
@@ -1253,6 +1267,8 @@ auc(roc(datos_test_aps$output, prob_arbol, levels = c("No", "Yes"), direction = 
 
 
 ```
+
+Al igual que en los modelos lineales, hacemos matriz de confusión para observar ...
 
 ```{r}
 library(rpart.plot)
