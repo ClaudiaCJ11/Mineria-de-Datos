@@ -1137,7 +1137,7 @@ confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
 auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
 ```
 
-En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria) , lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y clientes que no lo harán. Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibilidad), apenas identifica al 18,2% de quienes no lo hacen (especificidad). Por tanto, estos resultados indican que el modelo sufre un sesgo hacia la clase mayoritaria, tiene una capacidad predictiva limitada y deben interpretarse con cautela.
+En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten)  lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán. Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibilidad), apenas identifica al 18,2% de quienes no lo hacen (especificidad). Por tanto, estos resultados indican que el modelo tiene algo de sesgo hacia la clase mayoritaria y además tiene una capacidad predictiva limitada y deben interpretarse con cautela.
 
 ## Regresión Logística
 
@@ -1181,7 +1181,7 @@ auc(roc(
 ))
 ```
 
-En test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (nuevamente por debajo del 85,7% de la clase mayoritaria), por lo que su capacidad para distinguir entre quienes repiten la compra y quienes no es muy limitada. El modelo identifica correctamente al 81,8 % de los clientes que sí repiten (sensibilidad), pero solo detecta al 18,2 % de quienes no lo hacen (especificidad). Por tanto, su rendimiento en este conjunto test es bajo.
+En test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (otra vez por debajo del 85,7% de la clase mayoritaria), por lo que su capacidad para distinguir entre los clientes repiten la compra y quienes no es muy limitada. El modelo identifica correctamente al 81,8 % de los clientes que sí repiten (sensibilidad), pero solo detecta al 18,2 % de quienes no lo hacen (especificidad). Por tanto, su rendimiento en este conjunto test es bajo.
 
 ## Comparativa ADL y Regresión Logística
 
@@ -1210,6 +1210,7 @@ ggroc(
     linetype = "dashed", color = "gray50"
   ) +
   labs(
+    
     title = "Curvas ROC de los modelos de clasificación",
     x = "1-Especificidad",
     y = "Sensibilidad",
@@ -1218,7 +1219,7 @@ ggroc(
   theme_minimal()
 ```
 
-Las curvas ROC de ambos modelos se sitúan muy cerca de la diagonal, lo que confirma que sus capacidades para distinguir entre los clientes que repiten la compra y los que no son limitadas. Aunque el ADL presenta un AUC ligeramente superior al de la regresión logística (0,571 frente a 0,538), la diferencia es mínima y ninguno de los dos modelos supera de forma clara a una clasificación aleatoria.
+Las curvas ROC de ambos modelos están muy cerca de la diagonal, lo que confirma que sus capacidades para distinguir entre los clientes que repiten la compra y los que no son limitadas. Aunque el ADL presenta un AUC ligeramente superior al de la regresión logística (0,571 frente a 0,538), la diferencia es mínima y ninguno de los dos modelos supera de forma clara a una clasificación aleatoria.
 
 El fuerte desbalanceo de clases que hemos observado en estos modelos, con 85,7 % de casos positivos frente a un 14,3 % de negativos, junto con la linealidad de estos, hace que se produzca un sesgo a favor de la clase mayoritaria. Como tras esta comparación vemos que ambos modelos tienen una capacidad predictiva cercana al azar (AUC≈0,5), procederemos a aplicar modelos no lineales que nos permitan hallar interacciones entre variables que estos modelos no han podido detectar.
 
@@ -1226,7 +1227,7 @@ El fuerte desbalanceo de clases que hemos observado en estos modelos, con 85,7 %
 
 En primer lugar, vamos a comenzar con un árbol de decisión, que es un modelo sencillo de interpretar y con el que vamos a poder observar qué variables discriminan más las clases.
 
-Para corregir el sesgo ya mencionado, incorporamos sobremuestreo (upsampling) dentro de la validación cruzada y realizamos una búsqueda del hiperparámetro cp, optimizando el AUC-ROC y empleando el índice de Gini como criterio de división para controlar el tamaño de nuestro árbol y evitar un sobreajuste.
+Para corregir el sesgo ya mencionado, incorporamos sobremuestreo dentro de la validación cruzada y realizamos una búsqueda del hiperparámetro cp, optimizando el AUC-ROC y empleando el índice de Gini como criterio de división para controlar el tamaño de nuestro árbol y evitar un sobreajuste.
 
 ```{r}
 # 1. Nuevo control de entrenamiento con balanceo (sobremuestreo de la clase minoritaria)
@@ -1263,7 +1264,7 @@ plot( mod_arbol,
 
 ```
 
-Una vez hemos evaluado mediante Grid Search y validación cruzada de diez pliegues distintos valores del parámetro de complejidad (cp), mostramos en este gráfico sus respectivos AUC-ROC. Observamos que el máximo rendimiento se alcanza en 0,001, con un ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10. Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
+Una vez hemos evaluado mediante Grid Search y validación cruzada de diez pliegues distintos valores del parámetro de complejidad (cp). Observamos que el máximo rendimiento se alcanza en 0,001, con un ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10. Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
 
 ```{r}
 # 3. Evaluación en TEST
@@ -1285,7 +1286,7 @@ library(rpart.plot)
 rpart.plot(mod_arbol$finalModel, extra = 106, cex = 0.85, tweak = 1.1, fallen.leaves = TRUE, faclen = 0, varlen = 0)
 ```
 
-Observamos como variable mas determinante del modelo a la variable de la edad (age), que aparece en el nodo raíz (age\<26) y que divide a los datos en cinco nodos internos posteriormente (age\>=32, age\<25, age\>=22, age\>=28 y age\>=23), mostrando la no linealidad de repetir compra según la edad. Además, el nodo raíz muestra una proporción equilibrada de 0,50, gracias al sobremuestreo que hemos aplicado durante el entrenamiento del modelo.
+Observamos como variable mas determinante del modelo a edad, que aparece en la raíz (age\<26) y que divide a los datos en cinco nodos internos posteriormente (age\>=32, age\<25, age\>=22, age\>=28 y age\>=23), mostrando la no linealidad de repetir compra según la edad. Además, el nodo raíz muestra una proporción equilibrada de 0,50, gracias al sobremuestreo que hemos aplicado durante el entrenamiento del modelo.
 
 La estructura de este modelo concuerda con los tres perfiles que hemos hallado en la sección de clustering. En primer lugar, fijándonos en la rama principal de la izquierda, esta agrupa a los jóvenes que aún residen en el hogar familiar (family_size\>=4) y corresponde con el perfil que hemos nombrado previamente como "*Estudiantes jóvenes sin ingresos*", que era nuestro perfil más fiel. A continuación, en las divisiones centrales, tenemos a menores de 26 años que ya viven en hogares más pequeños (`family_size < 4`) o en el inicio de la etapa laboral (entre 22 y 28 años), que reflejan la posición intermedia de los "*Jóvenes profesionales de hogares pequeños".* Finalmente, observamos en la rama derecha al perfil de mayor riesgo de pérdida, aquellos mayores de 26 años, que concuerda con nuestro tercer perfil, el de "*Adultos casados de familias numerosas*".
 
@@ -1293,12 +1294,13 @@ Por último, las 20 hojas terminales que forman este arbol junto con la caída d
 
 ## Random Forest
 
-Este modelo combina múltiples árboles de decisión entrenados sobre muestras aleatorias de los datos y seleccionando un subconjunto aleatorio de variables en cada división,así evitamos que unas pocas variables dominen todas las ramas y mejoramos la estabilidad de dichas predicciones.
+Este modelo combina múltiples árboles de decisión entrenados sobre muestras aleatorias de los datos y seleccionando un subconjunto aleatorio de variables en cada división, así evitamos que unas pocas variables dominen todas las ramas y mejoramos la estabilidad de dichas predicciones.
 
 Para este modelo, mantenemos el mismo esquema de validación cruzada de diez pliegues con sobremuestreo y realizamos una búsqueda del hiperparámetro mtry, que es el número de variables candidatas que evaluamos en cada corte, optimizando el AUC-ROC sobre un bosque de 500 árboles.
 
 ```{r}
 # --- MODELO 4: RANDOM FOREST ---
+
 library(randomForest)
 
 # Definimos la rejilla de búsqueda para mtry (nº de variables candidatas por división)
@@ -1327,7 +1329,7 @@ mod_rf$results[, c("mtry", "ROC")]
 
 ```
 
-Al igual que en el anterior modelo, elegimos el hiperparámetro en base al valor de su AUC. Como observamos en la gráfica, tras evaluar distintos valores del hiperparámetro mtry, tras un descenso en mtry=4, el rendimiento aumenta claramente a partir de mtry=6 hasta alcanzar su máximo en mtry=10, con un AUC de 0,844 (como observamos en la tabla). Observamos que este modelo mejora el valor de ROC de 0,71 que veíamos en el árbol individual. El crecimiento desde el valor de 6, nos indica que los árboles tienen que evaluar un número amplio de variables en cada división para poder capturar las interacciones entre las características de los clientes adecuadamente. Por esto, seleccionamos un mtry = 10 como nuestro hiperparámetro óptimo.
+Al igual que en el anterior modelo, elegimos el hiperparámetro en base al valor de su AUC. Como observamos en la gráfica, tras evaluar distintos valores del hiperparámetro mtry, tras un descenso en mtry = 4, el rendimiento aumenta claramente a partir de mtry = 6 hasta alcanzar su máximo en mtry = 10, con un AUC de 0,844 (como observamos en la tabla). Observamos que este modelo mejora el valor de ROC de 0,71 que veíamos en el árbol individual. El crecimiento desde el valor de 6, nos indica que los árboles tienen que evaluar un número amplio de variables en cada división para poder capturar las interacciones entre las características de los clientes adecuadamente. Por esto, seleccionamos un mtry = 10 como nuestro hiperparámetro óptimo.
 
 ```{r}
 # 4. Predicciones y métricas en TEST
@@ -1341,8 +1343,11 @@ auc(roc(datos_test_aps$output, prob_rf, levels = c("No", "Yes"), direction = "<"
 plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Random Forest")
 
 ```
+En el conjunto test, Random Forest clasificó correctamente a 54 de los 66 clientes que repitieron la compra y a 9 de los 11 que no lo hicieron. Su sensibilidad y especificidad fueron del 81,8 %, lo que muestra un equilibrio entre la identificación de ambas clases. Además, obtuvo un AUC de 0,874, superior al del ADL (0,571), la regresión logística (0,538) y el árbol de decisión (0,645), entre los modelos comparados, es el que mejor distingue a los clientes según si repiten o no la compra.
 
-Explicar matriz, ....... y gráficooo.....
+La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa. 
+
+En el gráfico de importancia, la edad destaca como la variable más relevante para las predicciones, seguida del tamaño de la familia. Las demás variables mostradas tienen una importancia menor. Esta medida refleja cuánto contribuye cada variable al modelo, pero no indica por sí sola si un valor aumenta o reduce la probabilidad de repetir la compra ni demuestra una relación causal.
 
 ```{r}
 plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
