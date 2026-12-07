@@ -1,5 +1,6 @@
 ---
-title: "Informe Datos Restaurante"
+title: "Pedir o no pedir"
+subtitle: "Perfiles y fidelidad de los clientes de comida a domicilio a domicilio de Bangalore"
 lang: es
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
 format:
@@ -961,19 +962,29 @@ orden_ward <- unique(as.character(datos.train$Cluster[hc_ward$order]))
 col_ward   <- unname(pal[orden_ward])
 
 p1 <- fviz_dend(hc_avg, k = 3, show_labels = FALSE, rect = TRUE, 
-                main = "Enlace Promedio (Average)")
+                main = "Average")
 
 p2 <- fviz_dend(hc_comp, k = 3, show_labels = FALSE, rect = TRUE, 
-                main = "Enlace Completo (Complete)")
+                main = "Complete")
 
 p3 <- fviz_dend(hc_ward, k = 3, k_colors = col_ward, rect = TRUE, 
                 rect_border = col_ward, rect_fill = TRUE, show_labels = FALSE, 
-                main = "Método de Ward (ward.D2)")
+                main = "Ward.D2")
 
 grid.arrange(p1, p2, p3, ncol = 3)
 ```
 
 Al comparar visualmente las tres estructuras jerárquicas obtenidas para $k = 3$, se observa con claridad por qué el método de Ward (`ward.D2`) es la opción más adecuada para este análisis. Este método produce tres segmentos notablemente más equilibrados, compactos y bien definidos, proporcionando una base mucho más sólida e interpretable para caracterizar los distintos perfiles de clientes.
+
+```{r}
+##dendograma ward2 solo para verlo grande
+#| label: fig-dendrograma-ward2
+#| fig-cap: "Dendograma con metodo de ward.D2 (k = 3)."
+#| fig-width: 12
+#| fig-height: 4
+p3
+
+```
 
 Al inspeccionar el dendrograma generado mediante el método de vinculación de Ward, se confirma visualmente la estructura jerárquica de la muestra y se justifica la elección de tres grupos. Si bien la primera bifurcación principal en la cima del árbol respalda la partición binaria sugerida por el índice de silueta, al descender por la rama derecha se observa una segunda división muy marcada a una altura cercana a 3. Esta división permite separar un bloque que, de otro modo, permanecería mezclado, dando lugar a tres clústeres bien equilibrados y cohesivos (delimitados por los recuadros discontinuos en rojo, verde y azul) cuyas uniones internas ocurren a alturas significativamente menores.
 
@@ -1541,6 +1552,35 @@ En la matriz de confusión se observa que el modelo identifica correctamente a 5
 Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una gran capacidad predictora sobre clientes nuevos. En un entorno real de negocio sería recomendable ajustar el umbral de probabilidad por debajo de 0,5 si se desea priorizar la detección de clientes en riesgo de abandono (aumentando la especificidad a costa de ceder algo de sensibilidad).
 
 # Conclusiones y trabajo a futuro
+
+## Conclusiones
+
+En este proyecto hemos estudiado qué perfiles de clientes de plataformas de comida a domicilio en Bangalore repiten pedido y cuáles no, combinando análisis exploratorio, reducción de dimensionalidad, clustering y modelos predictivos.
+
+El análisis exploratorio mostró una clientela joven (medianas de edad de 23 a 25 años), mayoritariamente masculina y soltera, y con una repetición de pedido alta pero desbalanceada. Vimos que la ocupación, los ingresos y el estado civil se relacionan con la repetición: los estudiantes y los clientes sin ingresos propios son los más fieles, mientras que las amas de casa y los autónomos repiten menos. Por zonas, el Norte concentra más valoraciones negativas (34 %) que el resto, especialmente que el Sur (90 % de positivas). Ambas variables respuesta están muy asociadas, aunque un 17 % de los clientes con valoración negativa vuelve a pedir.
+
+El MDS sobre la distancia de Gower no separó grupos claros, pero sí sugirió una tendencia leve: quienes no repiten y quienes valoran mal se sitúan en una misma región del plano. Incluir la zona empeoraba la representación (44,93 % de la variabilidad frente a 55,10 %), por lo que nos quedamos con la versión sin ella.
+
+El clustering jerárquico (Ward, k = 3) identificó tres perfiles diferenciados (@tbl-caracterizacion-clusters). Los estudiantes jóvenes sin ingresos son el grupo más numeroso y fiel (88 % de repetición). Los jóvenes profesionales de hogares pequeños tienen una retención intermedia (67 %). Los adultos casados de familias numerosas, con mayor poder adquisitivo, son los que menos repiten (54 %) (@fig-fidelidad-clusters).
+
+En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron mucho, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanzó un AUC-ROC de 0,881 y una sensibilidad del 93,4 %, aunque su especificidad es de solo el 50,0 %, así que detecta peor a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
+
+En conjunto, la repetición de pedido depende sobre todo del perfil del cliente (edad, situación familiar y ocupación), y es posible predecirla con una precisión razonable a partir de esas características.
+
+## Limitaciones
+
+El conjunto de datos es pequeño (388 observaciones), lo que obliga a trabajar con particiones de test y validación reducidas y limita la complejidad de los modelos. Además, hay pocas observaciones en algunas categorías, como la zona Norte (35 clientes en `train`) o los tramos de ingresos más bajos, por lo que algunos resultados deben tomarse con precaución.
+
+??(lo dejariais?? me parece un poco repollo)Los datos tampoco recogen variables de comportamiento, así que no podemos explicar las causas de la insatisfacción en una zona concreta.
+
+## Trabajo a futuro
+
+- **Fidelización de los segmentos.** Para los adultos casados de familias numerosas, que son los que menos repiten pese a su poder adquisitivo, se podrían probar promociones de pedidos grupales para 4-6 personas, sobre todo en la zona Sur. Para los estudiantes, suscripciones económicas o envíos gratuitos a partir de cierto número de pedidos ayudarían a mantener su alta recurrencia.
+- **Zona Norte.** Convendría investigar por qué concentra más valoraciones negativas, ya que con nuestros datos no podemos determinar la causa.
+- **Uso del modelo.** Random Forest podría integrarse en el CRM para estimar la probabilidad de abandono de los clientes nuevos. Habría que bajar el umbral de clasificación por debajo de 0,50 para detectar mejor a quienes están en riesgo de no repetir.
+- **Ampliar los datos.** Sería útil conseguir más muestra e incorporar variables de comportamiento previas al pedido, como el ticket medio, la franja horaria, el tipo de cocina o los tiempos de entrega, para mejorar la capacidad predictiva y explicar mejor los resultados.
+
+(ampliar datos y zona norte me gusta sobre todo lo de ampliar la muestra, lo otro ns si dejarlo o no o q)
 
 # Uso de Inteligencia Artificial (generalizarlo al trabajo entero al final)
 
