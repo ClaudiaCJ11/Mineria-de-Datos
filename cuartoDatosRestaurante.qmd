@@ -1081,7 +1081,7 @@ Para construir modelos, excluiremos feedback que es la otra variable respuesta q
 
 ## Medidas de rendimiento
 
-Antes de aplicar modelos, definimos las métricas con las que vamos a evaluar y comparar su capacidad de predicción. Como nuestra variable objetivo (output) presenta un fuerte desbalanceo de clases, con un 85,7% de clientes que sí repiten compra frente a un 14,3% que no lo hacen, no podemos basarnos únicamente en la exactitud, ya que un modelo trivial que predijera siempre la clase mayoritaria, en nuestro caso repetir pedido, alcanzaría ese 85,7% de acierto sin aprender a diferenciar realmente entre ambos grupos.
+Antes de aplicar modelos, definimos las métricas con las que vamos a evaluar y comparar su capacidad de predicción. Como nuestra variable objetivo (output) presenta un fuerte desbalanceo de clases, con un 85,7% de clientes que sí repiten compra frente a un 14,3% que no lo hacen, no podemos basarnos únicamente en la exactitud. Un modelo trivial que predijera siempre la clase mayoritaria, en nuestro caso repetir pedido, alcanzaría ese 85,7% de acierto sin aprender a diferenciar realmente entre ambos grupos.
 
 Por lo que utilizaremos de forma conjunta las siguientes medidas complementarias:
 
@@ -1137,7 +1137,9 @@ confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
 auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
 ```
 
-En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten)  lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán. Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibilidad), apenas identifica al 18,2% de quienes no lo hacen (especificidad). Por tanto, estos resultados indican que el modelo tiene algo de sesgo hacia la clase mayoritaria y además tiene una capacidad predictiva limitada y deben interpretarse con cautela.
+En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten) lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán.
+
+Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibilidad), apenas identifica al 18,2% de quienes no lo hacen (especificidad). Por tanto, estos resultados indican que el modelo tiene algo de sesgo hacia la clase mayoritaria y además tiene una capacidad predictiva limitada, por lo que deben interpretarse con cautela.
 
 ## Regresión Logística
 
@@ -1264,7 +1266,9 @@ plot( mod_arbol,
 
 ```
 
-Una vez hemos evaluado mediante Grid Search y validación cruzada de diez pliegues distintos valores del parámetro de complejidad (cp). Observamos que el máximo rendimiento se alcanza en 0,001, con un ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10. Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
+Tras evaluar distintos valores del parámetro de complejidad (*cp*) mediante *Grid Search* y validación cruzada de diez pliegues, observamos que el rendimiento máximo se alcanza en 0,001, con un AUC-ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10.
+
+Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un **cp = 0,001** como hiperparámetro óptimo para construir nuestro árbol.
 
 ```{r}
 # 3. Evaluación en TEST
@@ -1277,7 +1281,7 @@ auc(roc(datos_test_aps$output, prob_arbol, levels = c("No", "Yes"), direction = 
 
 ```
 
-De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo. En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavñia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
+De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo. En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
 
 La visualización del árbol generado nos permite hallar cómo funciona el modelo y qué variables proporcionan la mayor información para medir la variable objetivo.
 
@@ -1294,7 +1298,7 @@ Por último, las 20 hojas terminales que forman este arbol junto con la caída d
 
 ## Random Forest
 
-Este modelo combina múltiples árboles de decisión entrenados sobre muestras aleatorias de los datos y seleccionando un subconjunto aleatorio de variables en cada división, así evitamos que unas pocas variables dominen todas las ramas y mejoramos la estabilidad de dichas predicciones.
+Este modelo combina múltiples árboles de decisión entrenados sobre muestras aleatorias de los datos y seleccionando un subconjunto aleatorio de variables en cada división. Así, evitamos que unas pocas variables dominen todas las ramas y mejoramos la estabilidad de dichas predicciones.
 
 Para este modelo, mantenemos el mismo esquema de validación cruzada de diez pliegues con sobremuestreo y realizamos una búsqueda del hiperparámetro mtry, que es el número de variables candidatas que evaluamos en cada corte, optimizando el AUC-ROC sobre un bosque de 500 árboles.
 
@@ -1343,9 +1347,10 @@ auc(roc(datos_test_aps$output, prob_rf, levels = c("No", "Yes"), direction = "<"
 plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Random Forest")
 
 ```
+
 En el conjunto test, Random Forest clasificó correctamente a 54 de los 66 clientes que repitieron la compra y a 9 de los 11 que no lo hicieron. Su sensibilidad y especificidad fueron del 81,8 %, lo que muestra un equilibrio entre la identificación de ambas clases. Además, obtuvo un AUC de 0,874, superior al del ADL (0,571), la regresión logística (0,538) y el árbol de decisión (0,645), entre los modelos comparados, es el que mejor distingue a los clientes según si repiten o no la compra.
 
-La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa. 
+La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa.
 
 En el gráfico de importancia, la edad destaca como la variable más relevante para las predicciones, seguida del tamaño de la familia. Las demás variables mostradas tienen una importancia menor. Esta medida refleja cuánto contribuye cada variable al modelo, pero no indica por sí sola si un valor aumenta o reduce la probabilidad de repetir la compra ni demuestra una relación causal.
 
@@ -1353,9 +1358,187 @@ En el gráfico de importancia, la edad destaca como la variable más relevante p
 plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
 ```
 
-ver si poner error...............
+Al analizar la evolución del error *Out-Of-Bag* (OOB) en función del número de árboles generados, se observa que el error desciende rápidamente durante los primeros 50-100 árboles y se estabiliza a partir de los 200 árboles aproximadamente. Esto confirma que el tamaño seleccionado de `ntree = 500` es más que suficiente para garantizar la convergencia y estabilidad del bosque sin necesidad de aumentar la complejidad computacional.
 
-comparar modelos... y elegir.....
+## Boosting
+
+Como último modelo de ensamblado, aplicamos la técnica de *Boosting* mediante el algoritmo *Gradient Boosting Machine* (GBM). A diferencia de *Random Forest*, donde múltiples árboles se construyen de forma independiente en paralelo para reducir la varianza, *Boosting* entrena modelos débiles de manera secuencial. En cada iteración, el nuevo árbol se ajusta centrándose específicamente en corregir los errores residuales cometidos por los árboles anteriores, ponderando cada modelo según su rendimiento hasta conformar un clasificador final robusto.
+
+Al igual que en los modelos anteriores, empleamos validación cruzada de diez pliegues con sobremuestreo para corregir el desbalanceo de clases, tomando el AUC-ROC como métrica de referencia. Para ajustar el algoritmo, realizamos una búsqueda en rejilla (*Grid Search*) combinando distintos valores de sus tres hiperparámetros clave: el número de árboles, la profundidad máxima de interacción y la tasa de aprendizaje, con el fin de regular el ritmo de aprendizaje y prevenir el sobreajuste.
+
+```{r}
+# --- MODELO 5: GRADIENT BOOSTING (GBM) ---
+library(gbm)
+
+# 1. Definimos la rejilla de búsqueda de hiperparámetros
+set.seed(123)
+grid_gbm <- expand.grid(
+  interaction.depth = c(1, 2, 3),       # Complejidad de cada árbol (nº de divisiones)
+  n.trees = c(100, 200, 300),           # Número total de árboles secuenciales
+  shrinkage = c(0.01, 0.05, 0.1),       # Tasa de aprendizaje (learning rate)
+  n.minobsinnode = 10                   # Mínimo de observaciones en los nodos terminales
+)
+
+# 2. Entrenamos el modelo con validación cruzada y sobremuestreo
+mod_gbm <- train(
+  output ~ .,
+  data = datos_train_aps,
+  method = "gbm",
+  metric = "ROC",
+  tuneGrid = grid_gbm,
+  trControl = ctrl_bal,
+  verbose = FALSE
+)
+# 3. Revisamos la combinación óptima y graficamos la búsqueda
+mod_gbm$bestTune
+plot(
+  mod_gbm,
+  main = "Búsqueda de hiperparámetros - Gradient Boosting (GBM)"
+)
+
+```
+
+Tras evaluar las distintas combinaciones mediante validación cruzada de diez pliegues con sobremuestreo, la configuración óptima seleccionada es **`n.trees = 300`**, **`interaction.depth = 3`**, **`shrinkage = 0.05`** y **`n.minobsinnode = 10`**, alcanzando un AUC-ROC en validación cruzada próximo a 0,79.
+
+En la gráfica de búsqueda se observa claramente que una profundidad de árbol igual a 1 resulta insuficiente para capturar la estructura de los datos, manteniéndose siempre por debajo de 0,72. Por el contrario, al permitir interacciones de orden 3 junto con una tasa de aprendizaje moderada (`shrinkage = 0.05`), el rendimiento mejora de forma sostenida a medida que aumentan las iteraciones hasta los 300 árboles. Esta combinación supera tanto a un aprendizaje demasiado lento (`0.01`) como a uno más agresivo (`0.10`).
+
+```{r}
+# 4. Predicciones y evaluación en TEST
+pred_gbm <- predict(mod_gbm, newdata = datos_test_aps)
+prob_gbm <- predict(mod_gbm, newdata = datos_test_aps, type = "prob")[, "Yes"]
+
+#matriz de confución
+confusionMatrix(pred_gbm, datos_test_aps$output, positive = clase_pos)
+auc(roc(datos_test_aps$output, prob_gbm, levels = c("No", "Yes"), direction = "<", quiet = TRUE))
+```
+
+Al evaluar el modelo sobre el conjunto de prueba, se obtiene un AUC-ROC de 0,738 y una exactitud global del 71,4 %.
+
+Analizando el comportamiento por clases en la matriz de confusión, el modelo clasifica correctamente a 48 de los 66 clientes que repiten pedido (una sensibilidad del 72,7 %) y detecta a 7 de los 11 clientes que no repiten (una especificidad del 63,6 %), logrando una exactitud equilibrada (*Balanced Accuracy*) del 68,2 %.
+
+```{r}
+
+# Gráfico de importancia de variables
+plot(varImp(mod_gbm), top = 10, main = "Top 10 variables más importantes - Gradient Boosting")
+```
+
+En línea con los modelos de árboles previos, el gráfico de importancia muestra que la edad (`age`) es con diferencia la variable más influyente para predecir si un cliente repetirá compra (100), seguida a bastante distancia por el tamaño del hogar (`family_size`) y el tipo de cliente habitual(`customer_typeRegular`).
+
+## Comparación y selección del modelo final
+
+Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste. Centramos la selección final en los dos métodos de ensamblado: Random Forest y Gradient Boosting (GBM).
+
+Ambos algoritmos fueron entrenados bajo las mismas condiciones de validación cruzada de diez pliegues con sobremuestreo y optimizados mediante el área bajo la curva ROC (AUC-ROC). A continuación, comparamos de forma directa su rendimiento sobre el conjunto de prueba atendiendo tanto a su capacidad global de discriminación (AUC-ROC) como al equilibrio entre sensibilidad (acierto en clientes que repiten) y especificidad (detección de clientes que no repiten), con el fin de seleccionar el modelo definitivo que evaluaremos posteriormente sobre el conjunto de validación.
+
+```{r}
+#| label: tbl-comparativa-ensamblados
+#| tbl-cap: "Comparativa de rendimiento entre Random Forest y Gradient Boosting en el conjunto Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# 1. Extraer matrices de confusión y curvas ROC en Test
+cm_rf  <- confusionMatrix(pred_rf,  datos_test_aps$output, positive = clase_pos)
+cm_gbm <- confusionMatrix(pred_gbm, datos_test_aps$output, positive = clase_pos)
+
+roc_rf  <- roc(datos_test_aps$output, prob_rf,  levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+roc_gbm <- roc(datos_test_aps$output, prob_gbm, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# 2. Construir la tabla comparativa
+tabla_comparativa <- tibble(
+  Modelo = c("Random Forest (mtry = 10)", "Gradient Boosting (300 árboles, depth = 3)"),
+  `AUC-ROC (CV)` = c(
+    round(max(mod_rf$results$ROC), 3),
+    round(max(mod_gbm$results$ROC), 3)
+  ),
+  `AUC-ROC (Test)` = c(
+    round(as.numeric(auc(roc_rf)), 3),
+    round(as.numeric(auc(roc_gbm)), 3)
+  ),
+  `Exactitud (Test)` = paste0(round(c(cm_rf$overall["Accuracy"], cm_gbm$overall["Accuracy"]) * 100, 1), " %"),
+  Sensibilidad = paste0(round(c(cm_rf$byClass["Sensitivity"], cm_gbm$byClass["Sensitivity"]) * 100, 1), " %"),
+  Especificidad = paste0(round(c(cm_rf$byClass["Specificity"], cm_gbm$byClass["Specificity"]) * 100, 1), " %"),
+  `Exactitud Equilibrada` = paste0(round(c(cm_rf$byClass["Balanced Accuracy"], cm_gbm$byClass["Balanced Accuracy"]) * 100, 1), " %")
+)
+
+kable(tabla_comparativa, align = c("l", "c", "c", "c", "c", "c", "c"))
+```
+
+```{r}
+#| label: fig-roc-ensamblados
+#| fig-cap: "Comparación de curvas ROC en Test: Random Forest frente a Gradient Boosting."
+
+library(ggplot2)
+
+ggroc(
+  list(
+    "Random Forest (AUC = 0.874)" = roc_rf,
+    "Gradient Boosting (AUC = 0.738)" = roc_gbm
+  ),
+  legacy.axes = TRUE,
+  aes = "color",
+  linewidth = 1.1
+) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+  scale_color_manual(values = c("#1F77B4", "#FF7F0E")) +
+  labs(
+    title = "Curvas ROC en Test: Random Forest vs. Gradient Boosting",
+    x = "1 - Especificidad (Tasa de Falsos Positivos)",
+    y = "Sensibilidad (Tasa de Verdaderos Positivos)",
+    color = "Modelo"
+  ) +
+  theme_minimal()
+```
+
+Al comparar ambos métodos de ensamblado sobre el conjunto de prueba, Random Forest supera de forma clara y consistente a Gradient Boosting en todas las métricas evaluadas.
+
+En el gráfico de curvas ROC se observa que la trayectoria de Random Forest se mantiene siempre por encima de la de Gradient Boosting, acercándose mucho más a la esquina superior izquierda y alcanzando un AUC-ROC de 0,874 frente a 0,738. Esta superioridad se confirma en la tabla de resultados, donde Random Forest no solo mejora el rendimiento obtenido previamente en validación cruzada (pasando de 0,844 a 0,874, mientras que Gradient Boosting desciende ligeramente de 0,789 a 0,738), sino que logra un comportamiento totalmente equilibrado con un 81,8 % en exactitud, sensibilidad, especificidad y exactitud equilibrada .
+
+Por todo ello, seleccionamos Random Forest como modelo definitivo para evaluar su capacidad de generalización final sobre el conjunto de validación.
+
+## Evaluación final del modelo seleccionado
+
+Una vez seleccionado Random Forest como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
+
+```{r}
+#| label: fig-roc-validacion
+#| fig-cap: "Curva ROC definitiva de Random Forest en el conjunto de validación."
+
+library(caret)
+library(pROC)
+library(ggplot2)
+
+# Predicciones y probabilidades sobre el conjunto de validación
+pred_valid_rf <- predict(mod_rf, newdata = datos_valid_aps)
+prob_valid_rf <- predict(mod_rf, newdata = datos_valid_aps, type = "prob")[, "Yes"]
+
+# Matriz de confusión y AUC-ROC
+cm_valid_rf  <- confusionMatrix(pred_valid_rf, datos_valid_aps$output, positive = clase_pos)
+roc_valid_rf <- roc(datos_valid_aps$output, prob_valid_rf, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+cm_valid_rf
+auc(roc_valid_rf)
+
+# Gráfico de la curva ROC final
+ggroc(roc_valid_rf, legacy.axes = TRUE, color = "#1F77B4", linewidth = 1.1) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+  labs(
+    title = paste0("Curva ROC en Validación - Random Forest (AUC = ", round(as.numeric(auc(roc_valid_rf)), 3), ")"),
+    x = "1 - Especificidad (Tasa de Falsos Positivos)",
+    y = "Sensibilidad (Tasa de Verdaderos Positivos)"
+  ) +
+  theme_minimal()
+```
+
+Al evaluar finalmente el modelo Random Forest sobre el conjunto de validación, se confirma su capacidad de generalización.
+
+El clasificador alcanza un AUC-ROC de 0,881, mejorando incluso ligeramente el 0,874 obtenido en el conjunto de prueba. También alcanza una exactitud global del 83,5 %, superando la tasa de no información del 77,2 % presente en esta partición.
+
+En la matriz de confusión se observa que el modelo identifica correctamente a 57 de los 61 clientes que repiten pedido ( sensibilidad del 93,4 %) y a 9 de los 18 clientes que no repiten ( especificidad del 50,0 %), alcanzando una exactitud equilibrada del 71,7 %.
+
+Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una gran capacidad predictora sobre clientes nuevos. En un entorno real de negocio sería recomendable ajustar el umbral de probabilidad por debajo de 0,5 si se desea priorizar la detección de clientes en riesgo de abandono (aumentando la especificidad a costa de ceder algo de sensibilidad).
 
 # Conclusiones y trabajo a futuro
 
