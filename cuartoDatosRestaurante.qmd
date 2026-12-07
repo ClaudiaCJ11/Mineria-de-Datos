@@ -1,6 +1,6 @@
 ---
 title: "Pedir o no pedir"
-subtitle: "Perfiles y fidelidad de los clientes de comida a domicilio a domicilio de Bangalore"
+subtitle: "Perfiles y fidelidad de los clientes de comida a domicilio de Bangalore"
 lang: es
 author: "Claudia Cano, Irene Medrano y Lucía Rodríguez"
 format:
@@ -1437,7 +1437,7 @@ En línea con los modelos de árboles previos, el gráfico de importancia muestr
 
 ## Comparación y selección del modelo final
 
-Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste. Centramos la selección final en los dos métodos de ensamblado: Random Forest y Gradient Boosting (GBM).
+Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste, centramos la selección final en los dos métodos de ensamblado: Random Forest y Gradient Boosting (GBM).
 
 Ambos algoritmos fueron entrenados bajo las mismas condiciones de validación cruzada de diez pliegues con sobremuestreo y optimizados mediante el área bajo la curva ROC (AUC-ROC). A continuación, comparamos de forma directa su rendimiento sobre el conjunto de prueba atendiendo tanto a su capacidad global de discriminación (AUC-ROC) como al equilibrio entre sensibilidad (acierto en clientes que repiten) y especificidad (detección de clientes que no repiten), con el fin de seleccionar el modelo definitivo que evaluaremos posteriormente sobre el conjunto de validación.
 
@@ -1555,7 +1555,7 @@ Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una g
 
 ## Conclusiones
 
-En este proyecto hemos estudiado qué perfiles de clientes de plataformas de comida a domicilio en Bangalore repiten pedido y cuáles no, combinando análisis exploratorio, reducción de dimensionalidad, clustering y modelos predictivos.
+En este proyecto hemos estudiado qué perfiles de clientes de plataformas de comida a domicilio en Bangalore repiten pedido, combinando análisis exploratorio, reducción de dimensionalidad, clustering y modelos predictivos.
 
 El análisis exploratorio mostró una clientela joven (medianas de edad de 23 a 25 años), mayoritariamente masculina y soltera, y con una repetición de pedido alta pero desbalanceada. Vimos que la ocupación, los ingresos y el estado civil se relacionan con la repetición: los estudiantes y los clientes sin ingresos propios son los más fieles, mientras que las amas de casa y los autónomos repiten menos. Por zonas, el Norte concentra más valoraciones negativas (34 %) que el resto, especialmente que el Sur (90 % de positivas). Ambas variables respuesta están muy asociadas, aunque un 17 % de los clientes con valoración negativa vuelve a pedir.
 
@@ -1563,7 +1563,7 @@ El MDS sobre la distancia de Gower no separó grupos claros, pero sí sugirió u
 
 El clustering jerárquico (Ward, k = 3) identificó tres perfiles diferenciados (@tbl-caracterizacion-clusters). Los estudiantes jóvenes sin ingresos son el grupo más numeroso y fiel (88 % de repetición). Los jóvenes profesionales de hogares pequeños tienen una retención intermedia (67 %). Los adultos casados de familias numerosas, con mayor poder adquisitivo, son los que menos repiten (54 %) (@fig-fidelidad-clusters).
 
-En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron mucho, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanzó un AUC-ROC de 0,881 y una sensibilidad del 93,4 %, aunque su especificidad es de solo el 50,0 %, así que detecta peor a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
+En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron de forma clara, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanza un AUC-ROC de 0,881 y una sensibilidad del 93,4 %, aunque su especificidad es de solo el 50,0 %, mostrando mayor dificultad para detectar a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
 
 En conjunto, la repetición de pedido depende sobre todo del perfil del cliente (edad, situación familiar y ocupación), y es posible predecirla con una precisión razonable a partir de esas características.
 
@@ -1571,7 +1571,7 @@ En conjunto, la repetición de pedido depende sobre todo del perfil del cliente 
 
 El conjunto de datos es pequeño (388 observaciones), lo que obliga a trabajar con particiones de test y validación reducidas y limita la complejidad de los modelos. Además, hay pocas observaciones en algunas categorías, como la zona Norte (35 clientes en `train`) o los tramos de ingresos más bajos, por lo que algunos resultados deben tomarse con precaución.
 
-??(lo dejariais?? me parece un poco repollo)Los datos tampoco recogen variables de comportamiento, así que no podemos explicar las causas de la insatisfacción en una zona concreta.
+Por otro lado, la base de datos que utilizamos solo incluye variables sociodemográficas y de ubicación, y no recoge información sobre la experiencia del pedido, lo que limita el rendimiento de nuestros modelos y nos impide explicar por qué hay más insatisfacción en zonas como el Norte.
 
 ## Trabajo a futuro
 
@@ -1580,8 +1580,10 @@ El conjunto de datos es pequeño (388 observaciones), lo que obliga a trabajar c
 - **Uso del modelo.** Random Forest podría integrarse en el CRM para estimar la probabilidad de abandono de los clientes nuevos. Habría que bajar el umbral de clasificación por debajo de 0,50 para detectar mejor a quienes están en riesgo de no repetir.
 - **Ampliar los datos.** Sería útil conseguir más muestra e incorporar variables de comportamiento previas al pedido, como el ticket medio, la franja horaria, el tipo de cocina o los tiempos de entrega, para mejorar la capacidad predictiva y explicar mejor los resultados.
 
-(ampliar datos y zona norte me gusta sobre todo lo de ampliar la muestra, lo otro ns si dejarlo o no o q)
+# Uso de Inteligencia Artificial
 
-# Uso de Inteligencia Artificial (generalizarlo al trabajo entero al final)
+Durante el desarrollo de este proyecto hemos utilizado herramientas de inteligencia artificial como apoyo puntual, partiendo siempre de nuestras propias ideas y decisiones de análisis.
 
-En este análisis exploratorio hemos utilizado la IA para ayudarnos con el código de R para mejorar el aspecto visual del qmd. Nosotras teníamos la idea pero nos faltaban los recursos para realizarlo, para ello, le pedimos el código de los gráficos, mapas y tablas.
+Nos hemos apoyado en la IA para generar y ajustar el código de los gráficos, mapas y tablas, de forma que pudieran reflejar de manera clara y ordenada lo que queríamos mostrar en cada apartado. También la hemos consultado para resolver errores concretos de código en R, como el uso de `caret` o el ajuste de algunos parámetros.
+
+Todo el planteamiento del análisis, la selección de variables, la ejecución de los modelos y la redacción final de las conclusiones los hemos hecho y revisado nosotras.
