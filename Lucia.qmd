@@ -284,7 +284,7 @@ En este gráfico los clientes con valoraciones positivas y negativas están repa
 
 ## Conclusión
 
-En conclusión, ambos MDS ofrecen resultados similares, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejorcon el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
+En conclusión, ambos MDS muestras resultados parecidos, no aparecen grupos claramente separados y solo se aprecia una cierta tendencia en la que los clientes que no repiten y las valoraciones negativas se concentran en una región del plano. Al incluir la zona, el porcentaje de información recogido por las dos primeras dimensiones baja del 55,10 % al 44,93 %. Dado que la zona no mejora la separación visual, nos quedamos mejorcon el MDS sin la zona, que además es más sencillo de interpretar. Esto no implica que la ubicación sea irrelevante, ya que en el análisis exploratorio la zona Norte se asoció con más valoraciones negativas.
 
 
 

@@ -172,7 +172,7 @@ leaflet(data = datos) %>%
 
 - `feedback`: Valoración recibida; puede ser negativa (negative) o positiva (positive).
 
-- `zona_banaglore`: Zona a la que pertenece el cliente.
+- `zona_bangalore`: Zona a la que pertenece el cliente.
 
 ## Planteamiento inicial del EDA
 
@@ -352,13 +352,13 @@ datos.train %>%
 
 A primera vista, teniendo en cuenta nuestro p-valor por categoría, vamos a tomar como relación significativa uno menor a 0.05.
 
-Por tanto, parece que existe una relación entre output y las siguientes categorías:
+Por tanto, parece que existe una relación entre `output` y las siguientes categorías:
 
-- marital_status
+- `marital_status`
 
-- occupation
+- `occupation`
 
-- monthly_income
+- `monthly_income`
 
 Esto quiere decir que, a priori, parece que la profesión de la persona o su estado civil influye en el output.
 
@@ -465,7 +465,6 @@ mapa <- leaflet(data_mapa) %>%
 # 5. Dibujar el mapa en tu pantalla de RStudio
 mapa
 
-htmltools::br()
 ```
 
 ### Cruce de todas las variables con feedback
@@ -591,7 +590,7 @@ mapa_opiniones <- leaflet(data_mapa) %>%
 # 3. Mostrar el mapa
 mapa_opiniones
 
-htmltools::br()
+
 ```
 
 ## Respuestas obtenidas
@@ -606,7 +605,7 @@ En el caso de la edad, según hemos visto en el gráfico de caja y bigotes, @fig
 
 Podemos concluir que, independientemente de la zona, el perfil predominante en este conjunto de datos es el del hombre soltero de en torno a 24 años.
 
-¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
+¿Existen valores atípicos (outliers) en variables continuas como la edad (`age`) o el tamaño de la familia (`family_size`) que puedan ser errores de medida y requieran tratamiento?
 
 No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 6 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
 
@@ -618,7 +617,7 @@ Hemos podido observar que hay un caso muy claro entre estudiantes y trabajadores
 
 Sí, había una columna llamada X que era una copia de la columna output y la hemos eliminado. Además, pincode, zona y latitud+longitud son equivalentes pero no las eliminamos porque a veces necesitamos una u otra en función del análisis a realizar.
 
-¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?
+¿Qué impacto tiene el nivel de ingresos (`monthly_income`) y la ocupación (`occupation`) en la probabilidad de que un cliente repita un pedido?
 
 En base a nuestro gráfico de barras por categorias del [apartado 4.1.2](#cruce-de-todas-las-variables-con-output) y a la tabla que lo precede, podemos obtener las siguientes conclusiones.
 
@@ -628,7 +627,7 @@ Por otro lado, ocurre algo similar con los ingresos. Podemos confirmar que exist
 
 Ambos items tienen que ver ya que, habitualmente los estudiantes no tienen ingresos, y la proporción de amas de casa, que tienen una menor probabilidad de repetir, no es tan grande como para alterar dichos resultados.
 
-¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?
+¿Influye significativamente el tamaño del núcleo familiar (`family_size`) a la hora de determinar si el output será positivo o negativo?
 
 A partir de nuestra tabla de cruces y del gráfico de barras por categorías que hemos realizado en el [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que el tamaño del nucleo familiar no influye significativamente en el resultado del output.
 
@@ -644,7 +643,7 @@ Observando el gráfico de barras, [@fig-categoricas-output], vemos que la propor
 
 Podemos concluir que el género es una variable irrelevante para el modelo, por lo que su inclusión no aportará ningún poder predictivo para determinar si un cliente repetirá o no un pedido.
 
-¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?
+¿Existe una correlación entre la zona geográfica (`pincode`) y la concentración de valoraciones negativas?
 
 Podemos afirmar que existe una correlación entre la zona geográfica y la concentración de valoraciones negativas ya que el p-valor es de 0.031, que es menor que 0.05.
 
@@ -656,7 +655,7 @@ Estos datos quedan plasmados en los mapas que hemos elaborado, donde podemos dis
 
 Luego, podemos concluir que la zona Norte es el principal foco de insatisfacción, lo que nos va a ser útil para anticipar valoraciones negativas en el futuro.
 
-¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
+¿Los clientes con niveles educativos más altos (`education`) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
 
 A partir de nuestra tabla de cruces con feedback y nuestro gráfico de barras por categorías, [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que tanto el nivel educativo como el nivel de ingresos influyen en el feedback, pero no cumplen de forma lineal que a medida que sube el nivel de estos se vuelvan más críticos, como cabríamos esperar.
 
@@ -685,8 +684,8 @@ Excluimos también latitude, longitude, pincode y zona_bangalore, porque las cua
 ## MDS sin zona
 
 ```{r}
-#| label: mds-sin-ubicacion
-#| fig-cap: "Representación MDS de los clientes del conjunto de entrenamiento."
+#| label: fig-mds-sin-ubicacion
+#| fig-cap: "Representación MDS de los clientes del conjunto train"
 #| fig-width: 8
 #| fig-height: 6
 
@@ -736,8 +735,8 @@ Los dos primeros autovalores son 11,37 y 7,63, y las dos dimensiones recogen el 
 ### Coloreado por output
 
 ```{r}
-#| label: mds-sin-ubicacion-output
-#| fig-cap: "Representación MDS de los clientes del conjunto de entrenamiento coloreado por output"
+#| label: fig-mds-sin-ubicacion-output
+#| fig-cap: "Representación MDS de los clientes del conjunto train coloreado por output"
 #| fig-width: 8
 #| fig-height: 6
 
@@ -760,8 +759,8 @@ En el gráfico los clientes forman varios agrupamientos pequeños, debido en bue
 Para ver si la ubicación aporta estructura a los perfiles de clientes, repetimos el MDS incluyendo la variable zona_bangalore. No incluimos pincode, latitude y longitude, ya que las cuatro variables describen la misma información geográfica y le darían un peso excesivo a la ubicación.
 
 ```{r}
-#| label: mds-con-ubicacion
-#| fig-cap: "Representación MDS de los clientes (con la zona incluida) del conjunto de entrenamiento."
+#| label: fig-mds-con-ubicacion
+#| fig-cap: "Representación MDS de los clientes (con la zona incluida) del conjunto train."
 #| fig-width: 8
 #| fig-height: 6
 #| 
@@ -797,7 +796,7 @@ Los dos primeros autovalores son 11,17 y 7,47, y las dos dimensiones recogen el 
 ### Coloreado por output
 
 ```{r}
-#| label: mds-con-ubicacion-output
+#| label: fig-mds-con-ubicacion-output
 #| fig-cap: "Representación MDS de los clientes (con la zona incluida) coloreado por output."
 #| fig-width: 8
 #| fig-height: 6
@@ -1289,6 +1288,9 @@ En test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (otra vez por deba
 ## Comparativa ADL y Regresión Logística
 
 ```{r}
+
+#| label: fig-comparativa-adl-regresionlog
+#| fig-cap: "Comparativa ADL y Regresión Logística"
 library(pROC)
 library(ggplot2)
 
@@ -1333,6 +1335,10 @@ En primer lugar, vamos a comenzar con un árbol de decisión, que es un modelo s
 Para corregir el sesgo ya mencionado, incorporamos sobremuestreo dentro de la validación cruzada y realizamos una búsqueda del hiperparámetro cp, optimizando el AUC-ROC y empleando el índice de Gini como criterio de división para controlar el tamaño de nuestro árbol y evitar un sobreajuste.
 
 ```{r}
+
+#| label: fig-busqueda-hiperparam
+#| fig-cap: "Búsqueda Hiperparámetros Árbol de Decisión"
+
 # 1. Nuevo control de entrenamiento con balanceo (sobremuestreo de la clase minoritaria)
 ctrl_bal <- trainControl(
   method = "cv",
@@ -1452,7 +1458,12 @@ En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exacti
 
 La visualización del árbol generado nos permite hallar cómo funciona el modelo y qué variables proporcionan la mayor información para medir la variable objetivo.
 
-```{r  fig.width=18, fig.height=11, out.width="100%"}
+```{r}
+#| label: fig-arbol-decision
+#| fig-cap: "Árbol de decisión ajustado."
+#| fig-width: 14
+#| fig-height: 9
+#| out-width: "100%"
 library(rpart.plot)
 rpart.plot(mod_arbol$finalModel, extra = 106, cex = 0.85, tweak = 1.1, fallen.leaves = TRUE, faclen = 0, varlen = 0)
 ```
@@ -1470,6 +1481,8 @@ Este modelo combina múltiples árboles de decisión entrenados sobre muestras a
 Para este modelo, mantenemos el mismo esquema de validación cruzada de diez pliegues con sobremuestreo y realizamos una búsqueda del hiperparámetro mtry, que es el número de variables candidatas que evaluamos en cada corte, optimizando el AUC-ROC sobre un bosque de 500 árboles.
 
 ```{r}
+#| label: fig-busqueda-hiperparamrf
+#| fig-cap: "Búsqueda Hiperparámetros Random de Forest"
 # --- MODELO 4: RANDOM FOREST ---
 
 library(randomForest)
@@ -1582,6 +1595,8 @@ En el conjunto test, Random Forest clasificó correctamente a 54 de los 66 clien
 La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa.
 
 ```{r}
+#| label: fig-variables-rf
+#| fig-cap: "Variables más importantes Random Forest"
 # 5. Gráfico de las 10 variables más importantes
 plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Random Forest")
 ```
@@ -1589,6 +1604,8 @@ plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Rando
 En el gráfico de importancia, la edad destaca como la variable más relevante para las predicciones, seguida del tamaño de la familia. Las demás variables mostradas tienen una importancia menor. Esta medida refleja cuánto contribuye cada variable al modelo, pero no indica por sí sola si un valor aumenta o reduce la probabilidad de repetir la compra ni demuestra una relación causal.
 
 ```{r}
+#| label: fig-errores-rf
+#| fig-cap: "Errores Random Forest"
 plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
 ```
 
@@ -1601,6 +1618,9 @@ Como último modelo de ensamblado, aplicamos la técnica de *Boosting* mediante 
 Al igual que en los modelos anteriores, empleamos validación cruzada de diez pliegues con sobremuestreo para corregir el desbalanceo de clases, tomando el AUC-ROC como métrica de referencia. Para ajustar el algoritmo, realizamos una búsqueda en rejilla (*Grid Search*) combinando distintos valores de sus tres hiperparámetros clave: el número de árboles, la profundidad máxima de interacción y la tasa de aprendizaje, con el fin de regular el ritmo de aprendizaje y prevenir el sobreajuste.
 
 ```{r}
+#| label: fig-busqueda-hiperparamboost
+#| fig-cap: "Búsqueda de Hiperparámetros Gradient Boosting"
+#| 
 # --- MODELO 5: GRADIENT BOOSTING (GBM) ---
 library(gbm)
 
@@ -1714,7 +1734,8 @@ ggplot(df_cm, aes(x = Reference, y = Prediction, fill = Tipo)) +
 Analizando el comportamiento por clases en la matriz de confusión, el modelo clasifica correctamente a 48 de los 66 clientes que repiten pedido (una sensibilidad del 72,7 %) y detecta a 7 de los 11 clientes que no repiten (una especificidad del 63,6 %), logrando una exactitud equilibrada (*Balanced Accuracy*) del 68,2 %.
 
 ```{r}
-
+#| label: fig-variables-gb
+#| fig-cap: "Variables más importantes Gradient Boosting"
 # Gráfico de importancia de variables
 plot(varImp(mod_gbm), top = 10, main = "Top 10 variables más importantes - Gradient Boosting")
 ```
@@ -1882,6 +1903,8 @@ ggplot(df_cm_valid, aes(x = Reference, y = Prediction, fill = Tipo)) +
 ```
 
 ```{r}
+#| label: fig-curvaroc-final
+#| fig-cap: "Curva de ROC - Random Forest"
 # Gráfico de la curva ROC final
 ggroc(roc_valid_rf, legacy.axes = TRUE, color = "#1F77B4", linewidth = 1.1) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
@@ -1921,7 +1944,7 @@ En conjunto, la repetición de pedido depende sobre todo del perfil del cliente 
 
 El conjunto de datos es pequeño (388 observaciones), lo que obliga a trabajar con particiones de test y validación reducidas y limita la complejidad de los modelos. Además, hay pocas observaciones en algunas categorías, como la zona Norte (35 clientes en `train`) o los tramos de ingresos más bajos, por lo que algunos resultados deben tomarse con precaución.
 
-Por otro lado, el rango de edad de nuestros datos es muy limitado, teniendo solo información de personas jóvenes. Es cierto que en cualquier modelo una observación de distintas características a las ya conocidas no sirve para la predicción, pero en este caso limita mucho más debido a que la franja no representa fielmente a una mayoría de los habitantes de Banaglore.
+Por otro lado, el rango de edad de nuestros datos es muy limitado, teniendo solo información de personas jóvenes. Es cierto que en cualquier modelo una observación de distintas características a las ya conocidas no sirve para la predicción, pero en este caso limita mucho más debido a que la franja no representa fielmente a una mayoría de los habitantes de Bangalore.
 
 ## Trabajo a futuro
 
