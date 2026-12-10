@@ -545,6 +545,8 @@ ggplot(datos.train, aes(x = age, fill = feedback)) +
 Mapa para cruzar el feedback con las coordenadas de longitud y latitud
 
 ```{r}
+#| label: fig-mapa-feedback-coordenadas
+#| fig-cap: "Distribución del feedback por coordenadas"
 library(leaflet)
 library(tidyverse)
 
