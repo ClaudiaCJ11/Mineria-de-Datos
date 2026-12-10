@@ -1336,9 +1336,6 @@ Para corregir el sesgo ya mencionado, incorporamos sobremuestreo dentro de la va
 
 ```{r}
 
-#| label: fig-busqueda-hiperparam
-#| fig-cap: "Búsqueda Hiperparámetros Árbol de Decisión"
-
 # 1. Nuevo control de entrenamiento con balanceo (sobremuestreo de la clase minoritaria)
 ctrl_bal <- trainControl(
   method = "cv",
@@ -1365,11 +1362,21 @@ mod_arbol <- train(
 
 # Vemos el mejor cp y graficamos la búsqueda
 mod_arbol$bestTune
-plot( mod_arbol,
+```
+
+```{r}
+#| label: fig-busqueda-hiperparam-arbol
+#| fig-cap: "Búsqueda de hiperparámetros del Árbol de Decisión."
+#| fig-width: 10
+#| fig-height: 6
+#| out-width: "100%"
+
+plot(
+  mod_arbol,
   main = "Búsqueda de hiperparámetros del Árbol de Decisión",
   xlab = "Parámetro de complejidad (cp)",
-  ylab = "AUC-ROC (Validación cruzada)")
-
+  ylab = "AUC-ROC (Validación cruzada)"
+)
 
 ```
 
@@ -1481,8 +1488,6 @@ Este modelo combina múltiples árboles de decisión entrenados sobre muestras a
 Para este modelo, mantenemos el mismo esquema de validación cruzada de diez pliegues con sobremuestreo y realizamos una búsqueda del hiperparámetro mtry, que es el número de variables candidatas que evaluamos en cada corte, optimizando el AUC-ROC sobre un bosque de 500 árboles.
 
 ```{r}
-#| label: fig-busqueda-hiperparamrf
-#| fig-cap: "Búsqueda Hiperparámetros Random de Forest"
 # --- MODELO 4: RANDOM FOREST ---
 
 library(randomForest)
@@ -1503,6 +1508,12 @@ mod_rf <- train(
 
 # Revisamos el hiperparámetro óptimo y graficamos la búsqueda
 mod_rf$bestTune
+```
+
+```{r}
+
+#| label: fig-busqueda-hiperparamrf
+#| fig-cap: "Búsqueda Hiperparámetros Random de Forest"
 plot(
   mod_rf,
   main = "Búsqueda de hiperparámetros de Random Forest",
@@ -1904,7 +1915,7 @@ ggplot(df_cm_valid, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```{r}
 #| label: fig-curvaroc-final
-#| fig-cap: "Curva de ROC - Random Forest"
+#| fig-cap: "Curva ROC - Random Forest"
 # Gráfico de la curva ROC final
 ggroc(roc_valid_rf, legacy.axes = TRUE, color = "#1F77B4", linewidth = 1.1) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
