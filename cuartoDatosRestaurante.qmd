@@ -44,7 +44,7 @@ Primeramente, hemos cambiado los nombres de absolutamente todas las variables, e
 
 Por otro lado, nos dimos cuenta de que existía una columna repetida. La variable X era una copia de la variable output. Es por ello que la eliminamos para evitar redundancias.
 
-Por último, creamos una variable nueva llamada **zona_bangalore**. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: Norte, Sur, Este, Oeste y Centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
+Por último, creamos una variable nueva llamada zona_bangalore. Sentimos la necesidad de analizar si la zona en la que se realizaba el pedido tenía alguna relación con cualquier otra de las variables. Es por ello que creamos 5 nuevas categorías: Norte, Sur, Este, Oeste y Centro. Dicha separación la realizamos introduciendo cada código postal en una de esas categorías a mano, una vez vistos en un mapa.
 
 ```{r}
 #| label: tbl-resumen-variables
@@ -84,7 +84,7 @@ datos <- datos %>%
                             levels = c("No Income", "Below Rs.10000", "10001 to 25000", "25001 to 50000", "More than 50000"))
   )
 
-tbl_summary(datos)
+
 
 datos <- datos %>%
   mutate(zona_bangalore = case_when(
@@ -106,7 +106,7 @@ datos <- datos %>%
     # Captura cualquier valor residual o mal escrito
     TRUE ~ "Otras Zonas"
   ))
-
+tbl_summary(datos)
 
 ```
 
@@ -146,37 +146,39 @@ leaflet(data = datos) %>%
 
 ### Descripción de las variables
 
-- **age**: Edad del individuo, el mínimo es 18 y el máximo 33.
+- `age`: Edad del individuo, el mínimo es 18 y el máximo 33.
 
-- **gender**: Género del individuo, contamos únicamente con hombres (male) y mujeres (female).
+- `gender`: Género del individuo, contamos únicamente con hombres (male) y mujeres (female).
 
-- **marital_status**: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
+- `marital_status`: Estado civil, tenemos casado/a (married), soltero/a (single) o prefiere no decirlo (prefer not to say).
 
-- **occupation**: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
+- `occupation`: Ocupación laboral o profesión; tenemos empleados (employee), amo/a de casa (house wife), autónomo/a (self employed) y estudiante (student).
 
-- **monthly_income**: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
+- `monthly_income`: Nivel de ingresos mensuales; los clasificamos por niveles, sin ingresos (no income), por debajo de 10000 rupias (below Rs. 10000), entre 10001 y 25000, entre 25001 y 50000 y más de 50000 .
 
-- **education**: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
+- `education`: Nivel de estudios o formación académica; sin estudios (uneducated), graduado escolar (school), grado universitario (graduate), máster universitario (post graduate) y doctorado (Ph.D).
 
-- **family_size**: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
+- `family_size`: Número de personas que componen el núcleo familiar, el mínimo es 1 y el máximo 6.
 
-- **customer_ype**: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
+- `customer_type`: Clasificación del cliente; puede ser nuevo (new), frecuente (frequent) o habitual (regular).
 
-- **latitude**: Coordenada geográfica de latitud.
+- `latitude`: Coordenada geográfica de latitud.
 
-- **longitude**: Coordenada geográfica de longitud.
+- `longitude`: Coordenada geográfica de longitud.
 
-- **pincode**: Código postal de la ubicación.
+- `pincode`: Código postal de la ubicación.
 
-- **output**: Variable de salida, resultado o predicción. Es binaria y nos indica si el cliente repite o no su compra.
+- `output`: Variable de salida, resultado o predicción. Es binaria y nos indica si el cliente repite o no su compra.
 
-- **feedback**: Valoración recibida; puede ser negativa (negative) o positiva (positive).
+- `feedback`: Valoración recibida; puede ser negativa (negative) o positiva (positive).
+
+- `zona_banaglore`: Zona a la que pertenece el cliente.
 
 ## Planteamiento inicial del EDA
 
 Estamos ante un conjunto de datos con 388 muestras en total, y contamos con 14 variables diferentes, las 13 que ya venían más la que hemos creado (zona_bangalore). Todas ellas de tipo categórico, excepto age que es un entero. Trataremos pincode, latitude y longitude como categorías, a pesar de ser números, ya que nos proporcionan una ubicación. Es más, utilizaremos o pincode o la suma de longitude y latitude o zona_bangalore según cada caso.
 
-Nuestras variables objetivo son **output y feedback**, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
+Nuestras variables objetivo son output y feedback, la primera es una variable binaria que nos indica si el cliente repite o no su compra, y la segunda también es binaria, ya que el cliente solo puede valorar si le gustó o no.
 
 ### Partición de los datos
 
@@ -297,7 +299,7 @@ ggplot(datos.train, aes(x = zona_bangalore, y = age, fill = zona_bangalore)) +
 
 ```{r}
 #| label: tbl-output-feedback
-#| fig-cap: "Distribución de feedback en base a la edad."
+#| tbl-cap: "Tabla de cruces entre output y feedback."
 library(gtsummary)
 library(dplyr)
 
@@ -592,7 +594,7 @@ htmltools::br()
 
 ## Respuestas obtenidas
 
-**¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?**
+¿Cómo se distribuyen demográficamente los clientes (edad, género, estado civil)?
 
 En cuanto al género, nuestro primer gráfico de barras @fig-genero-zonas nos muestra que hay una mayor presencia de hombres en todas las zonas. En concreto, en la zona sur se aprecia la diferencia más pronunciada, también por el hecho de que es la zona con más clientes. En el caso de la zona norte, es donde menos datos tenemos, es decir, hay menos clientes tanto hombres como mujeres. Por último, en la zona este es donde hay más paridad.
 
@@ -602,19 +604,19 @@ En el caso de la edad, según hemos visto en el gráfico de caja y bigotes, @fig
 
 Podemos concluir que, independientemente de la zona, el perfil predominante en este conjunto de datos es el del hombre soltero de en torno a 24 años.
 
-**¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?**
+¿Existen valores atípicos (outliers) en variables continuas como la edad (age) o el tamaño de la familia (family_size) que puedan ser errores de medida y requieran tratamiento?
 
 No los hay, todos son valores razonables. Esto lo sabemos debido al resumen que hemos realizado al inicio. En dicho resumen se nos mostraba que los miembros de la familia variaban entre 1 y 6 y que la edad estaba comprendida entre 18 y 33 años, en ambos casos valores razonables para el uso de una aplicación.
 
-**¿Hay algún sesgo evidente en los datos?**
+¿Hay algún sesgo evidente en los datos?
 
 Hemos podido observar que hay un caso muy claro entre estudiantes y trabajadores. Hay una gran mayoría de estudiantes, lo que es lógico al abundar las personas jóvenes en nuestros datos. Esta conclusión la hemos obtenido al analizar el resumen de nuestros datos al cargarlos en el apartado 1.2, ya que contamos con en torno a 200 estudiantes en nuestro conjunto de datos inicial, casi el doble que el siguiente grupo más numeroso, el de los empleados, que cuenta con tan solo 118. En el caso de nuestra partición, esta proporción se mantiene en nuestros datos de entrenamiento, como podemos ver en el resumen realizado en el apartado 2.1.
 
-**¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?**
+¿Existen variables irrelevantes o altamente dependientes entre sí que podamos eliminar para reducir la complejidad del modelo antes de entrenarlo?
 
 Sí, había una columna llamada X que era una copia de la columna output y la hemos eliminado. Además, pincode, zona y latitud+longitud son equivalentes pero no las eliminamos porque a veces necesitamos una u otra en función del análisis a realizar.
 
-**¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?**
+¿Qué impacto tiene el nivel de ingresos (monthly_income) y la ocupación (occupation) en la probabilidad de que un cliente repita un pedido?
 
 En base a nuestro gráfico de barras por categorias del [apartado 4.1.2](#cruce-de-todas-las-variables-con-output) y a la tabla que lo precede, podemos obtener las siguientes conclusiones.
 
@@ -624,7 +626,7 @@ Por otro lado, ocurre algo similar con los ingresos. Podemos confirmar que exist
 
 Ambos items tienen que ver ya que, habitualmente los estudiantes no tienen ingresos, y la proporción de amas de casa, que tienen una menor probabilidad de repetir, no es tan grande como para alterar dichos resultados.
 
-**¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?**
+¿Influye significativamente el tamaño del núcleo familiar (family_size) a la hora de determinar si el output será positivo o negativo?
 
 A partir de nuestra tabla de cruces y del gráfico de barras por categorías que hemos realizado en el [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que el tamaño del nucleo familiar no influye significativamente en el resultado del output.
 
@@ -632,7 +634,7 @@ Al observar los datos estadísticos, [@tbl-cruce-output], esta variable presenta
 
 Analizando el gráfico de barras, [@fig-categoricas-output], se aprecia que las familias de 2 y 3 miembros tienen barras de respuestas positivas mucho más largas, pero esto se debe simplemente a que son los grupos donde se concentra la mayor cantidad de clientes de nuestros datos. La tasa de éxito se mantiene alta y bastante estable (entre el 67% y el 83%) en casi todos los tamaños de núcleo familiar, a excepción del grupo de 6 miembros que muestra una caída debido a una presencia muy minoritaria de datos en la muestra.
 
-**¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?**
+¿Podemos identificar si los hombres o las mujeres tienen una mayor tendencia a repetir pedido?
 
 Si nos fijamos en el p-valor del género vemos que es de 0.9, mucho mayor que 0.05, por lo que podemos afirmar que el género no va a influir en la variable objetivo output.
 
@@ -640,7 +642,7 @@ Observando el gráfico de barras, [@fig-categoricas-output], vemos que la propor
 
 Podemos concluir que el género es una variable irrelevante para el modelo, por lo que su inclusión no aportará ningún poder predictivo para determinar si un cliente repetirá o no un pedido.
 
-**¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?**
+¿Existe una correlación entre la zona geográfica (pincode) y la concentración de valoraciones negativas?
 
 Podemos afirmar que existe una correlación entre la zona geográfica y la concentración de valoraciones negativas ya que el p-valor es de 0.031, que es menor que 0.05.
 
@@ -652,7 +654,7 @@ Estos datos quedan plasmados en los mapas que hemos elaborado, donde podemos dis
 
 Luego, podemos concluir que la zona Norte es el principal foco de insatisfacción, lo que nos va a ser útil para anticipar valoraciones negativas en el futuro.
 
-**¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?**
+¿Los clientes con niveles educativos más altos (education) o mayores ingresos son más críticos y tienden a dejar un feedback más negativo?
 
 A partir de nuestra tabla de cruces con feedback y nuestro gráfico de barras por categorías, [apartado 4.1.2](#cruce-de-todas-las-variables-con-output), podemos confirmar que tanto el nivel educativo como el nivel de ingresos influyen en el feedback, pero no cumplen de forma lineal que a medida que sube el nivel de estos se vuelvan más críticos, como cabríamos esperar.
 
@@ -662,7 +664,7 @@ En el caso del ingreso mensual, su p-valor es inferior a 0.001, luego va a influ
 
 Por lo que podemos concluir que tanto el nivel de ingresos como el de estudios si influyen en la obtención de feedback negativo, pero no se cumple que los más críticos sean aquellos con niveles más altos.
 
-**¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?**
+¿Cómo se cruzan ambas variables respuesta? Es decir, ¿todos los outputs positivos conllevan siempre un feedback positivo, o existen clientes que piden pero quedan insatisfechos?
 
 No, no todas las personas que repetirían el pedido han tenido un feedback positivo ni viceversa. Como podemos ver en el gráfico @fig-output-feedback la mayoría de las personas con output positivo (negativo) tienen a su vez un feedback positivo (negativo). El 88% tienen feedback y output positivo frente al 12% con feedback positivo y output negativo, a su vez, el 83% de las personas con feedback negativo, tienen un output negativo frente al 17% con feedback negativo pero output positivo.
 
@@ -774,7 +776,6 @@ En el gráfico MDS coloreado según feedback, los clientes con valoraciones posi
 Para ver si la ubicación aporta estructura a los perfiles de clientes, repetimos el MDS incluyendo la variable zona_bangalore. No incluimos pincode, latitude y longitude, ya que las cuatro variables describen la misma información geográfica y le darían un peso excesivo a la ubicación.
 
 ```{r}
-
 #| label: mds-con-ubicacion
 #| fig-cap: "Representación MDS de los clientes (con la zona incluida) del conjunto de entrenamiento."
 #| fig-width: 8
@@ -877,6 +878,11 @@ library(knitr)
 tabla_resumen <- map_dfr(names(datos_clustering), function(col_name) {
   x <- datos_clustering[[col_name]]
   
+  # Tratamos family_size como factor solo para desglosar sus conteos en la tabla
+  if (col_name == "family_size") {
+    x <- as.factor(x)
+  }
+  
   if (is.numeric(x)) {
     tibble(
       Variable = col_name,
@@ -898,7 +904,7 @@ kable(tabla_resumen, align = c("l", "l"))
 
 Dado que el conjunto de datos presenta una naturaleza mixta , combinando atributos cuantitativos con variables categóricas nominales y ordinales, no debemos utilizar la distancia euclídea ni algoritmos basados en medias aritméticas como *k*-means.
 
-En su lugar, se ha calculado una matriz de disimilitud mediante la **distancia de Gower** (`cluster::daisy`), una métrica diseñada específicamente para datos heterogéneos que pondera y combina distancias parciales según la tipología de cada variable. Esta métrica normaliza la diferencia absoluta por el rango en las variables numéricas y aplica una función indicatriz (0 si coinciden, 1 si no) en las categóricas. De este modo, todas las contribuciones quedan estandarizadas en el intervalo $[0, 1]$, garantizando que ninguna variable domine el agrupamiento por su escala de medida y obteniendo una medida de desemejanza equilibrada entre cada par de clientes.
+En su lugar, se ha calculado una matriz de disimilitud mediante la distancia de Gower (`cluster::daisy`), una métrica diseñada específicamente para datos heterogéneos que pondera y combina distancias parciales según la tipología de cada variable. Esta métrica normaliza la diferencia absoluta por el rango en las variables numéricas y aplica una función indicatriz (0 si coinciden, 1 si no) en las categóricas. De este modo, todas las contribuciones quedan estandarizadas en el intervalo $[0, 1]$, garantizando que ninguna variable domine el agrupamiento por su escala de medida y obteniendo una medida de desemejanza equilibrada entre cada par de clientes.
 
 ```{r}
 library(cluster)
@@ -910,10 +916,9 @@ distancia_gower <- daisy(datos_clustering, metric = "gower")
 
 Una vez obtenida la matriz de disimilitud mediante la distancia de Gower, el siguiente paso consiste en determinar el número óptimo de grupos ($k$) en los que segmentar a los clientes, dado que se trata de un parámetro desconocido que debe estimarse a partir de la estructura interna de los datos.
 
-Para abordar esta elección, en primer lugar vamos a utilizar el **método de la silueta promedio**, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
+Para abordar esta elección, en primer lugar vamos a utilizar el método de la silueta promedio, que evalúa matemáticamente la cohesión interna y la separación entre clústeres para distintos valores de $k$. Para ello, utilizaremos la matriz de distancias que previamente se calculó.
 
 ```{r}
-
 #| label: fig-silueta
 #| fig-cap: "Anchura media de la silueta según el número de clústeres."
 
@@ -930,7 +935,6 @@ En el gráfico de la anchura media de la silueta (*Average silhouette width*), s
 A continuación , procederemos analizando un dendograma. Antes de fijar la estructura jerárquica definitiva, compararemos visualmente distintos criterios de vinculación aglomerativa: enlace promedio (*average*), enlace completo (*complete*) y el método de Ward (`ward.D2`). Dado que la elección del método de enlace condiciona directamente la geometría del árbol, esta comparativa gráfica permite evaluar qué algoritmo produce segmentos equilibrados, compactos y con sentido para nuestro modelo.
 
 ```{r}
-
 #| label: fig-comparativa-dendrogramas
 #| fig-cap: "Comparación de criterios de vinculación jerárquica (k = 3)."
 #| fig-width: 12
@@ -977,11 +981,11 @@ grid.arrange(p1, p2, p3, ncol = 3)
 Al comparar visualmente las tres estructuras jerárquicas obtenidas para $k = 3$, se observa con claridad por qué el método de Ward (`ward.D2`) es la opción más adecuada para este análisis. Este método produce tres segmentos notablemente más equilibrados, compactos y bien definidos, proporcionando una base mucho más sólida e interpretable para caracterizar los distintos perfiles de clientes.
 
 ```{r}
-##dendograma ward2 solo para verlo grande
 #| label: fig-dendrograma-ward2
 #| fig-cap: "Dendograma con metodo de ward.D2 (k = 3)."
 #| fig-width: 12
 #| fig-height: 4
+##dendograma ward2 solo para verlo grande
 p3
 
 ```
@@ -1014,7 +1018,7 @@ ggplot(mds_coords, aes(x = Dim1, y = Dim2, color = Cluster)) +
   )
 ```
 
-El MDS confirma de forma visual que la segmentación en tres grupos es consistente. La Dimensión 1 (eje horizontal) es la que más separa: el Clúster 2 (amarillo) queda claramente aislado a la derecha, con valores positivos, mientras que los dos segmentos jóvenes quedan juntos a la izquierda. La Dimensión 2 (eje vertical) distingue entre esos dos grupos jóvenes: el Clúster 1 (turquesa) se sitúa en la parte inferior y el Clúster 3 (naranja) en la superior. Solo se observa un ligero solapamiento en la zona intermedia entre ambos, algo esperable porque comparten edad y estado civil.
+El MDS confirma de forma visual que la segmentación en tres grupos es consistente. La Dimensión 1 (eje horizontal) es la que más separa: el Clúster 2 (rojo) queda claramente aislado a la derecha, con valores positivos, mientras que los dos segmentos jóvenes quedan juntos a la izquierda. La Dimensión 2 (eje vertical) distingue entre esos dos grupos jóvenes: el Clúster 1 (azul) se sitúa en la parte inferior y el Clúster 3 (verde) en la superior. Solo se observa un ligero solapamiento en la zona intermedia entre ambos, algo esperable porque comparten edad y estado civil.
 
 ## Visualización de los grupos y sus nombres
 
@@ -1042,13 +1046,13 @@ datos.train %>%
 
 Todas las variables muestran diferencias estadísticamente significativas entre clústeres ($p < 0.05$), lo que respalda la existencia de tres perfiles de cliente bien diferenciados.
 
-El **Clúster 1 («Jóvenes profesionales de hogares pequeños»,** $N = 70$) está formado principalmente por hombres (71%) solteros (59%), con una edad media de 25.8 años. Trabajan en su totalidad en el ámbito profesional, ya sea como empleados (57%) o por cuenta propia (31%), con estudios de grado universitario (56%) o posgrado (41%). Sus ingresos mensuales se concentran mayoritariamente entre las 10.001 y 50.000 rupias (67% en conjunto) y residen en hogares pequeños de 1 a 3 personas (97%). Se distribuyen de forma repartida por las zonas Este (27%), Norte (24%), Oeste (21%) y Sur (21%), destacan por ser clientes habituales (`Regular`, 83%) y repiten pedido en el 67% de los casos (`output`).
+El Clúster 1 («Jóvenes profesionales de hogares pequeños», $N = 70$) está formado principalmente por hombres (71%) solteros (59%), con una edad media de 25.8 años. Trabajan en su totalidad en el ámbito profesional, ya sea como empleados (57%) o por cuenta propia (31%), con estudios de grado universitario (56%) o posgrado (41%). Sus ingresos mensuales se concentran mayoritariamente entre las 10.001 y 50.000 rupias (67% en conjunto) y residen en hogares pequeños de 1 a 3 personas (97%). Se distribuyen de forma repartida por las zonas Este (27%), Norte (24%), Oeste (21%) y Sur (21%), destacan por ser clientes habituales (`Regular`, 83%) y repiten pedido en el 67% de los casos (`output`).
 
-El **Clúster 2 («Adultos casados de familias numerosas»,** $N = 46$) es el segmento de mayor edad (27.1 años de media) y el único con ligero predominio femenino (52%), estando mayoritariamente casado (74%). Se compone de trabajadores empleados (63%), autónomos (26%) y amas de casa (11%), concentrando los niveles de ingresos más altos (el 69% supera las 25.000 rupias y un 39% rebasa las 50.000). A diferencia del resto, viven en núcleos familiares grandes de 4 a 6 miembros (94%) y se ubican principalmente en la zona Sur (46%). Aunque son clientes muy frecuentes (`Frequent`, 93%), presentan la tasa de repetición de compra más baja (54%).
+El Clúster 2 («Adultos casados de familias numerosas», $N = 46$) es el segmento de mayor edad (27.1 años de media) y el único con ligero predominio femenino (52%), estando mayoritariamente casado (74%). Se compone de trabajadores empleados (63%), autónomos (26%) y amas de casa (11%), concentrando los niveles de ingresos más altos (el 69% supera las 25.000 rupias y un 39% rebasa las 50.000). A diferencia del resto, viven en núcleos familiares grandes de 4 a 6 miembros (94%) y se ubican principalmente en la zona Sur (46%). Aunque son clientes muy frecuentes (`Frequent`, 93%), presentan la tasa de repetición de compra más baja (54%).
 
-El **Clúster 3 («Estudiantes jóvenes sin ingresos»,** $N = 116$) es el grupo más numeroso y joven (22.6 años de media), integrado casi exclusivamente por personas solteras (98%) con ligero predominio masculino (57%). La totalidad de sus miembros son estudiantes (100%), por lo que la gran mayoría no declara ingresos propios (88%) y cursa estudios de posgrado (57%) o grado (39%). Viven en hogares de tamaño intermedio (2 a 4 personas en el 78% de los casos) y tienen su mayor presencia en la zona Centro (28%). Combinan clientes habituales (`Regular`, 58%) y frecuentes (`Frequent`, 38%), consolidándose como el segmento más fiel del restaurante con un 88% de repetición de compra.
+El Clúster 3 («Estudiantes jóvenes sin ingresos», $N = 116$) es el grupo más numeroso y joven (22.6 años de media), integrado casi exclusivamente por personas solteras (98%) con ligero predominio masculino (57%). La totalidad de sus miembros son estudiantes (100%), por lo que la gran mayoría no declara ingresos propios (88%) y cursa estudios de posgrado (57%) o grado (39%). Viven en hogares de tamaño intermedio (2 a 4 personas en el 78% de los casos) y tienen su mayor presencia en la zona Centro (28%). Combinan clientes habituales (`Regular`, 58%) y frecuentes (`Frequent`, 38%), consolidándose como el segmento más fiel del restaurante con un 88% de repetición de compra.
 
-Gracias a esta caracterización, sustituimos las etiquetas numéricas originales por **«Jóvenes profesionales de hogares pequeños»** (Clúster 1), **«Adultos casados de familias numerosas»** (Clúster 2) y **«Estudiantes jóvenes sin ingresos»** (Clúster 3). Con estos perfiles, los resultados del análisis se pueden utilizar directamente para orientar estrategias comerciales diferenciadas.
+Gracias a esta caracterización, sustituimos las etiquetas numéricas originales por «Jóvenes profesionales de hogares pequeños» (Clúster 1), «Adultos casados de familias numerosas» (Clúster 2) y «Estudiantes jóvenes sin ingresos» (Clúster 3). Con estos perfiles, los resultados del análisis se pueden utilizar directamente para orientar estrategias comerciales diferenciadas.
 
 ## Relación descriptiva y fidelidad
 
@@ -1082,7 +1086,7 @@ ggplot(datos.train, aes(x = Cluster, fill = output)) +
   )
 ```
 
-El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de retención según el perfil sociodemográfico del consumidor. El segmento de **«Estudiantes jóvenes sin ingresos»** ($N = 116$) destaca con claridad como el colectivo más fiel del restaurante, registrando una proporción de repetición cercana al **88 %** (en verde). En una posición intermedia se sitúan los **«Jóvenes profesionales de hogares pequeños»** ($N = 70$), quienes mantienen un comportamiento de recompra sólido en torno al **67 %**. Por el contrario, el grupo de **«Adultos casados de familias numerosas»** ($N = 46$) presenta el mayor desafío de fidelización al registrar la tasa de repetición más baja, situándose apenas en el **54 %** y concentrando casi la mitad de respuestas negativas (en rojo). Esta marcada disparidad confirma que la pertenencia a cada perfil condiciona fuertemente la probabilidad de volver a comprar y sirve de puente para abordar el modelado predictivo mediante aprendizaje supervisado.
+El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de retención según el perfil sociodemográfico del consumidor. El segmento de «Estudiantes jóvenes sin ingresos» ($N = 116$) destaca con claridad como el colectivo más fiel del restaurante, registrando una proporción de repetición cercana al 88 % (en verde). En una posición intermedia se sitúan los «Jóvenes profesionales de hogares pequeños» ($N = 70$), quienes mantienen un comportamiento de recompra sólido en torno al 67 %. Por el contrario, el grupo de «Adultos casados de familias numerosas» ($N = 46$) presenta el mayor desafío de fidelización al registrar la tasa de repetición más baja, situándose apenas en el 54 % y concentrando casi la mitad de respuestas negativas (en rojo). Esta marcada disparidad confirma que la pertenencia a cada perfil condiciona fuertemente la probabilidad de volver a comprar y sirve de puente para abordar el modelado predictivo mediante aprendizaje supervisado.
 
 # Aprendizaje supervisado
 
@@ -1144,8 +1148,74 @@ mod_adl <- train(output ~ ., data = datos_train_aps, method = "lda",metric = "RO
 pred_adl <- predict(mod_adl, newdata = datos_test_aps)
 prob_adl <- predict(mod_adl, newdata = datos_test_aps, type = "prob")[, "Yes"]
 
-confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
-auc(roc(datos_test_aps$output, prob_adl, quiet = TRUE))
+
+```
+
+```{r}
+#| label: tbl-matriz-confusion-adl
+#| tbl-cap: "Métricas de rendimiento del Análisis Discriminante Lineal en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_adl y prob_adl ya creados
+cm_adl <- confusionMatrix(pred_adl, datos_test_aps$output, positive = clase_pos)
+roc_obj_adl <- roc(datos_test_aps$output, prob_adl, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_adl <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_adl))),
+    sprintf("%.2f %%", cm_adl$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_adl$overall["AccuracyLower"] * 100, cm_adl$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_adl$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_adl$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_adl$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_adl$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_adl$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_adl$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_adl, align = c("l", "r"))
+
+```
+
+```{r}
+#| label: fig-matriz-confusion-adl
+#| fig-cap: "Representación visual de la matriz de confusión para el Análisis Discriminante Lineal."
+
+library(ggplot2)
+
+df_cm_adl <- as.data.frame(cm_adl$table)
+df_cm_adl$Tipo <- ifelse(df_cm_adl$Prediction == df_cm_adl$Reference, "Acierto", "Error")
+
+ggplot(df_cm_adl, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Análisis Discriminante Lineal (ADL)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
 ```
 
 En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten) lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán.
@@ -1157,7 +1227,7 @@ Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibil
 A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra.
 
 ```{r}
-# --- MODELO 2: REGRESIÓN ANALÍSTICA ---
+# --- MODELO 2: REGRESIÓN LOGÍSTICA ---
 set.seed(123)
 mod_logistico <- train(
   output ~ .,
@@ -1179,19 +1249,73 @@ pred_logistico <- factor(
   levels = c("Yes", "No")
 )
 
-confusionMatrix(
-  pred_logistico,
-  datos_test_aps$output,
-  positive = "Yes"
+```
+
+```{r}
+#| label: tbl-matriz-confusion-logistico
+#| tbl-cap: "Métricas de rendimiento de la Regresión Logística en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_logistico y prob_logistico ya creados
+cm_log <- confusionMatrix(pred_logistico, datos_test_aps$output, positive = "Yes")
+roc_obj_log <- roc(datos_test_aps$output, prob_logistico, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_log <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_log))),
+    sprintf("%.2f %%", cm_log$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_log$overall["AccuracyLower"] * 100, cm_log$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_log$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_log$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_log$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_log$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_log$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_log$overall["Kappa"])
+  )
 )
 
-auc(roc(
-  datos_test_aps$output,
-  prob_logistico,
-  levels = c("No", "Yes"),
-  direction = "<",
-  quiet = TRUE
-))
+kable(metricas_df_log, align = c("l", "r"))
+
+```
+
+```{r}
+#| label: fig-matriz-confusion-logistico
+#| fig-cap: "Representación visual de la matriz de confusión para la Regresión Logística."
+
+library(ggplot2)
+
+df_cm_log <- as.data.frame(cm_log$table)
+df_cm_log$Tipo <- ifelse(df_cm_log$Prediction == df_cm_log$Reference, "Acierto", "Error")
+
+ggplot(df_cm_log, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Regresión Logística",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
 ```
 
 En test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (otra vez por debajo del 85,7% de la clase mayoritaria), por lo que su capacidad para distinguir entre los clientes repiten la compra y quienes no es muy limitada. El modelo identifica correctamente al 81,8 % de los clientes que sí repiten (sensibilidad), pero solo detecta al 18,2 % de quienes no lo hacen (especificidad). Por tanto, su rendimiento en este conjunto test es bajo.
@@ -1279,20 +1403,86 @@ plot( mod_arbol,
 
 Tras evaluar distintos valores del parámetro de complejidad (*cp*) mediante *Grid Search* y validación cruzada de diez pliegues, observamos que el rendimiento máximo se alcanza en 0,001, con un AUC-ROC superior a 0,71. A partir de ese punto, el rendimiento cae en picado situándose en 0,63 para un cp de 0,10.
 
-Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un **cp = 0,001** como hiperparámetro óptimo para construir nuestro árbol.
+Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
 
 ```{r}
 # 3. Evaluación en TEST
 pred_arbol <- predict(mod_arbol, newdata = datos_test_aps)
 prob_arbol <- predict(mod_arbol, newdata = datos_test_aps, type = "prob")[, "Yes"]
 
-confusionMatrix(pred_arbol, datos_test_aps$output, positive = clase_pos)
-auc(roc(datos_test_aps$output, prob_arbol, levels = c("No", "Yes"), direction = "<", quiet = TRUE))
+```
+
+De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo.
+
+```{r}
+#| label: tbl-matriz-confusion-arbol
+#| tbl-cap: "Métricas de rendimiento del modelo Árbol de Decisión en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_arbol y prob_arbol ya creados
+cm_arbol <- confusionMatrix(pred_arbol, datos_test_aps$output, positive = clase_pos)
+roc_obj_arbol <- roc(datos_test_aps$output, prob_arbol, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_arbol <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_arbol))),
+    sprintf("%.2f %%", cm_arbol$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_arbol$overall["AccuracyLower"] * 100, cm_arbol$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_arbol$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_arbol$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_arbol$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_arbol$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_arbol$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_arbol$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_arbol, align = c("l", "r"))
 
 
 ```
 
-De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo. En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
+```{r}
+#| label: fig-matriz-confusion-arbol
+#| fig-cap: "Representación visual de la matriz de confusión para el modelo Árbol de Decisión."
+
+library(ggplot2)
+
+df_cm_arbol <- as.data.frame(cm_arbol$table)
+df_cm_arbol$Tipo <- ifelse(df_cm_arbol$Prediction == df_cm_arbol$Reference, "Acierto", "Error")
+
+ggplot(df_cm_arbol, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Árbol de Decisión",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+```
+
+En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
 
 La visualización del árbol generado nos permite hallar cómo funciona el modelo y qué variables proporcionan la mayor información para medir la variable objetivo.
 
@@ -1351,17 +1541,84 @@ Al igual que en el anterior modelo, elegimos el hiperparámetro en base al valor
 pred_rf <- predict(mod_rf, newdata = datos_test_aps)
 prob_rf <- predict(mod_rf, newdata = datos_test_aps, type = "prob")[, "Yes"]
 
-confusionMatrix(pred_rf, datos_test_aps$output, positive = clase_pos)
-auc(roc(datos_test_aps$output, prob_rf, levels = c("No", "Yes"), direction = "<", quiet = TRUE))
 
-# 5. Gráfico de las 10 variables más importantes
-plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Random Forest")
+```
+
+```{r}
+#| label: tbl-matriz-confusion-rf
+#| tbl-cap: "Métricas de rendimiento del modelo Random Forest en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_rf y prob_rf ya creados
+cm_rf <- confusionMatrix(pred_rf, datos_test_aps$output, positive = clase_pos)
+roc_obj_rf <- roc(datos_test_aps$output, prob_rf, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_rf <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_rf))),
+    sprintf("%.2f %%", cm_rf$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_rf$overall["AccuracyLower"] * 100, cm_rf$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_rf$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_rf$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_rf$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_rf$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_rf, align = c("l", "r"))
+
+```
+
+```{r}
+#| label: fig-matriz-confusion-rf
+#| fig-cap: "Representación visual de la matriz de confusión para el modelo Random Forest."
+
+library(ggplot2)
+
+df_cm_rf <- as.data.frame(cm_rf$table)
+df_cm_rf$Tipo <- ifelse(df_cm_rf$Prediction == df_cm_rf$Reference, "Acierto", "Error")
+
+ggplot(df_cm_rf, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Random Forest",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
 
 ```
 
 En el conjunto test, Random Forest clasificó correctamente a 54 de los 66 clientes que repitieron la compra y a 9 de los 11 que no lo hicieron. Su sensibilidad y especificidad fueron del 81,8 %, lo que muestra un equilibrio entre la identificación de ambas clases. Además, obtuvo un AUC de 0,874, superior al del ADL (0,571), la regresión logística (0,538) y el árbol de decisión (0,645), entre los modelos comparados, es el que mejor distingue a los clientes según si repiten o no la compra.
 
 La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa.
+
+```{r}
+# 5. Gráfico de las 10 variables más importantes
+plot(varImp(mod_rf), top = 10, main = "Top 10 variables más importantes - Random Forest")
+```
 
 En el gráfico de importancia, la edad destaca como la variable más relevante para las predicciones, seguida del tamaño de la familia. Las demás variables mostradas tienen una importancia menor. Esta medida refleja cuánto contribuye cada variable al modelo, pero no indica por sí sola si un valor aumenta o reduce la probabilidad de repetir la compra ni demuestra una relación causal.
 
@@ -1409,21 +1666,84 @@ plot(
 
 ```
 
-Tras evaluar las distintas combinaciones mediante validación cruzada de diez pliegues con sobremuestreo, la configuración óptima seleccionada es **`n.trees = 300`**, **`interaction.depth = 3`**, **`shrinkage = 0.05`** y **`n.minobsinnode = 10`**, alcanzando un AUC-ROC en validación cruzada próximo a 0,79.
+Tras evaluar las distintas combinaciones mediante validación cruzada de diez pliegues con sobremuestreo, la configuración óptima seleccionada es `n.trees = 300`, `interaction.depth = 3`, `shrinkage = 0.05` y `n.minobsinnode = 10`, alcanzando un AUC-ROC en validación cruzada próximo a 0,79.
 
 En la gráfica de búsqueda se observa claramente que una profundidad de árbol igual a 1 resulta insuficiente para capturar la estructura de los datos, manteniéndose siempre por debajo de 0,72. Por el contrario, al permitir interacciones de orden 3 junto con una tasa de aprendizaje moderada (`shrinkage = 0.05`), el rendimiento mejora de forma sostenida a medida que aumentan las iteraciones hasta los 300 árboles. Esta combinación supera tanto a un aprendizaje demasiado lento (`0.01`) como a uno más agresivo (`0.10`).
+
+Pasamos ahora a ver como se comporta el modelo con el conjunto de datos test.
 
 ```{r}
 # 4. Predicciones y evaluación en TEST
 pred_gbm <- predict(mod_gbm, newdata = datos_test_aps)
 prob_gbm <- predict(mod_gbm, newdata = datos_test_aps, type = "prob")[, "Yes"]
+cm <- confusionMatrix(pred_gbm, datos_test_aps$output, positive = clase_pos)
+roc_obj <- roc(datos_test_aps$output, prob_gbm, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
 
-#matriz de confución
-confusionMatrix(pred_gbm, datos_test_aps$output, positive = clase_pos)
-auc(roc(datos_test_aps$output, prob_gbm, levels = c("No", "Yes"), direction = "<", quiet = TRUE))
+```
+
+```{r}
+#| label: tbl-matriz-confusion-boost
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento del modelo boost."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+
+# 3. Tabla 2: Métricas principales (con AUC-ROC incluido en primera fila)
+metricas_df <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj))),
+    sprintf("%.2f %%", cm$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm$overall["AccuracyLower"] * 100, cm$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm$overall["Kappa"])
+  )
+)
+
+kable(metricas_df, align = c("l", "r"))
 ```
 
 Al evaluar el modelo sobre el conjunto de prueba, se obtiene un AUC-ROC de 0,738 y una exactitud global del 71,4 %.
+
+```{r}
+#| label: fig-matriz-confusion-boost
+#| fig-cap: "Representación visual de la matriz de confusión para el modelo Boost"
+
+library(ggplot2)
+
+df_cm <- as.data.frame(cm$table)
+df_cm$Tipo <- ifelse(df_cm$Prediction == df_cm$Reference, "Acierto", "Error")
+
+ggplot(df_cm, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) + # Pone 'Yes' arriba como en la tabla original
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+```
 
 Analizando el comportamiento por clases en la matriz de confusión, el modelo clasifica correctamente a 48 de los 66 clientes que repiten pedido (una sensibilidad del 72,7 %) y detecta a 7 de los 11 clientes que no repiten (una especificidad del 63,6 %), logrando una exactitud equilibrada (*Balanced Accuracy*) del 68,2 %.
 
@@ -1525,13 +1845,77 @@ library(ggplot2)
 pred_valid_rf <- predict(mod_rf, newdata = datos_valid_aps)
 prob_valid_rf <- predict(mod_rf, newdata = datos_valid_aps, type = "prob")[, "Yes"]
 
-# Matriz de confusión y AUC-ROC
+
+```
+
+```{r}
+#| label: tbl-matriz-confusion-valid
+#| tbl-cap: "Métricas de rendimiento final de Random Forest en Validación."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_valid_rf y prob_valid_rf ya creados
 cm_valid_rf  <- confusionMatrix(pred_valid_rf, datos_valid_aps$output, positive = clase_pos)
 roc_valid_rf <- roc(datos_valid_aps$output, prob_valid_rf, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
 
-cm_valid_rf
-auc(roc_valid_rf)
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_valid <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_valid_rf))),
+    sprintf("%.2f %%", cm_valid_rf$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_valid_rf$overall["AccuracyLower"] * 100, cm_valid_rf$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_valid_rf$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_valid_rf$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_valid_rf$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_valid_rf$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_valid_rf$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_valid_rf$overall["Kappa"])
+  )
+)
 
+kable(metricas_df_valid, align = c("l", "r"))
+
+```
+
+```{r}
+#| label: fig-matriz-confusion-valid
+#| fig-cap: "Representación visual de la matriz de confusión definitiva para Random Forest en Validación."
+
+library(ggplot2)
+
+df_cm_valid <- as.data.frame(cm_valid_rf$table)
+df_cm_valid$Tipo <- ifelse(df_cm_valid$Prediction == df_cm_valid$Reference, "Acierto", "Error")
+
+ggplot(df_cm_valid, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión Final - Random Forest (Validación)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+```
+
+```{r}
 # Gráfico de la curva ROC final
 ggroc(roc_valid_rf, legacy.axes = TRUE, color = "#1F77B4", linewidth = 1.1) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
@@ -1575,10 +1959,10 @@ Por otro lado, la base de datos que utilizamos solo incluye variables sociodemog
 
 ## Trabajo a futuro
 
-- **Fidelización de los segmentos.** Para los adultos casados de familias numerosas, que son los que menos repiten pese a su poder adquisitivo, se podrían probar promociones de pedidos grupales para 4-6 personas, sobre todo en la zona Sur. Para los estudiantes, suscripciones económicas o envíos gratuitos a partir de cierto número de pedidos ayudarían a mantener su alta recurrencia.
-- **Zona Norte.** Convendría investigar por qué concentra más valoraciones negativas, ya que con nuestros datos no podemos determinar la causa.
-- **Uso del modelo.** Random Forest podría integrarse en el CRM para estimar la probabilidad de abandono de los clientes nuevos. Habría que bajar el umbral de clasificación por debajo de 0,50 para detectar mejor a quienes están en riesgo de no repetir.
-- **Ampliar los datos.** Sería útil conseguir más muestra e incorporar variables de comportamiento previas al pedido, como el ticket medio, la franja horaria, el tipo de cocina o los tiempos de entrega, para mejorar la capacidad predictiva y explicar mejor los resultados.
+- Fidelización de los segmentos. Para los adultos casados de familias numerosas, que son los que menos repiten pese a su poder adquisitivo, se podrían probar promociones de pedidos grupales para 4-6 personas, sobre todo en la zona Sur. Para los estudiantes, suscripciones económicas o envíos gratuitos a partir de cierto número de pedidos ayudarían a mantener su alta recurrencia.
+- Zona Norte. Convendría investigar por qué concentra más valoraciones negativas, ya que con nuestros datos no podemos determinar la causa.
+- Uso del modelo. Random Forest podría integrarse en el CRM para estimar la probabilidad de abandono de los clientes nuevos. Habría que bajar el umbral de clasificación por debajo de 0,50 para detectar mejor a quienes están en riesgo de no repetir.
+- Ampliar los datos. Sería útil conseguir más muestra e incorporar variables de comportamiento previas al pedido, como el ticket medio, la franja horaria, el tipo de cocina o los tiempos de entrega, para mejorar la capacidad predictiva y explicar mejor los resultados.
 
 # Uso de Inteligencia Artificial
 
