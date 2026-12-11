@@ -1910,7 +1910,9 @@ plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
 
 Al analizar la evolución del error *Out-Of-Bag* (OOB) en función del número de árboles generados, se observa que el error desciende rápidamente durante los primeros 50-100 árboles y se estabiliza a partir de los 200 árboles aproximadamente. Esto confirma que el tamaño seleccionado de `ntree = 500` es más que suficiente para garantizar la convergencia y estabilidad del bosque sin necesidad de aumentar la complejidad computacional.
 
-Como hemos podido observar que puede ser que exista algo de sobreajuste, vamos a realizar un último modelo contando solo con 200 árboles. Como antes, proobamos inicialmente con Train.
+Sin embargo, al comparar el rendimiento obtenido en train frente al obtenido en test, observamos que puede existir algo de sobreajuste. Como vemos que el error OOB ya se estabiliza alrededor de los 200 árboles, vamos a probar un último modelo más sencillo contando únicamente con `ntree = 200` , para comprobar si este nos permite generalizar mejor.
+
+Como antes, evaluamos primero sus métricas en el conjunto Train.
 
 ```{r}
 mod_rf_200 <- train(
@@ -1990,7 +1992,9 @@ ggplot(df_cm_rf_200_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Probamos ahora con el conjunto Test.
+En el conjunto Train, el modelo obtiene un AUC-ROC de 0,997 y una sensibilidad y especificidad de 98,28% que coincide con el 98,28% de exactitud, por lo que obtenemos un rendimiento muy bueno para nuestros datos.
+
+A continuación evaluamos el modelo en Test.
 
 ```{r}
 #| label: tbl-matriz-confusion-rf-200-test
@@ -2049,6 +2053,12 @@ ggplot(df_cm_rf_200_test, aes(x = Reference, y = Prediction, fill = Tipo)) +
     fill = "Resultado"
   )
 ```
+
+En el conjunto Test, el Random Forest con 200 árboles obtiene un AUC-ROC de 0,847 y una exactitud del 81,82%.
+
+Al compararlo con el Random Forest de 500 árboles, observamos que ambos generan la misma matriz de confusión en Test, con la misma exactitud, sensibilidad y especificidad, y con una pequeña disminución en el AUC-ROC, donde obtiene un 0,847 respecto al 0,874 del primero. Esto nos confirma la estabilidad del modelo a partir de los 200 árboles que veíamos en el gráfico de error OOB.
+
+Por tanto, este modelo reducido a 200 árboles clasifica si un cliente repite o no compra de la misma forma que el de 500, pero con menor complejidad.
 
 ## Boosting
 
@@ -2249,7 +2259,7 @@ En línea con los modelos de árboles previos, el gráfico de importancia muestr
 
 ## Comparación y selección del modelo final
 
-Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste, centramos la selección final en los dos métodos de ensamblado: Random Forest y Gradient Boosting (GBM).
+Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste, centramos la selección final en los dos métodos de ensamblado: Random Forest (con 500 y con 200 árboles) y Gradient Boosting (GBM).
 
 Ambos algoritmos fueron entrenados bajo las mismas condiciones de validación cruzada de diez pliegues con sobremuestreo y optimizados mediante el área bajo la curva ROC (AUC-ROC). A continuación, comparamos de forma directa su rendimiento sobre el conjunto de prueba atendiendo tanto a su capacidad global de discriminación (AUC-ROC) como al equilibrio entre sensibilidad (acierto en clientes que repiten) y especificidad (detección de clientes que no repiten), con el fin de seleccionar el modelo definitivo que evaluaremos posteriormente sobre el conjunto de validación.
 
@@ -2264,27 +2274,35 @@ library(knitr)
 
 # 1. Extraer matrices de confusión y curvas ROC en Test
 cm_rf  <- confusionMatrix(pred_rf,  datos_test_aps$output, positive = clase_pos)
+cm_rf_200 <- confusionMatrix(pred_rf_200, datos_test_aps$output, positive = clase_pos)
 cm_gbm <- confusionMatrix(pred_gbm, datos_test_aps$output, positive = clase_pos)
 
+
 roc_rf  <- roc(datos_test_aps$output, prob_rf,  levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+roc_rf_200 <- roc(datos_test_aps$output, prob_rf_200, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
 roc_gbm <- roc(datos_test_aps$output, prob_gbm, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
 
 # 2. Construir la tabla comparativa
 tabla_comparativa <- tibble(
-  Modelo = c("Random Forest (mtry = 10)", "Gradient Boosting (300 árboles, depth = 3)"),
+  Modelo = c("Random Forest (500 árboles)", "Random Forest (200 árboles)","Gradient Boosting (300 árboles, depth = 3)"),
   `AUC-ROC (CV)` = c(
     round(max(mod_rf$results$ROC), 3),
+    round(max(mod_rf_200$results$ROC), 3),
     round(max(mod_gbm$results$ROC), 3)
   ),
   `AUC-ROC (Test)` = c(
     round(as.numeric(auc(roc_rf)), 3),
+    round(as.numeric(auc(roc_rf_200)), 3),
     round(as.numeric(auc(roc_gbm)), 3)
   ),
-  `Exactitud (Test)` = paste0(round(c(cm_rf$overall["Accuracy"], cm_gbm$overall["Accuracy"]) * 100, 1), " %"),
-  Sensibilidad = paste0(round(c(cm_rf$byClass["Sensitivity"], cm_gbm$byClass["Sensitivity"]) * 100, 1), " %"),
-  Especificidad = paste0(round(c(cm_rf$byClass["Specificity"], cm_gbm$byClass["Specificity"]) * 100, 1), " %"),
-  `Exactitud Equilibrada` = paste0(round(c(cm_rf$byClass["Balanced Accuracy"], cm_gbm$byClass["Balanced Accuracy"]) * 100, 1), " %")
+  `Exactitud (Test)` = paste0(round(c(cm_rf$overall["Accuracy"], cm_rf_200$overall["Accuracy"], cm_gbm$overall["Accuracy"]) * 100, 1), " %"),
+Sensibilidad = paste0(round(c(cm_rf$byClass["Sensitivity"], cm_rf_200$byClass["Sensitivity"], cm_gbm$byClass["Sensitivity"]) * 100, 1), " %"),
+Especificidad = paste0(round(c(cm_rf$byClass["Specificity"], cm_rf_200$byClass["Specificity"], cm_gbm$byClass["Specificity"]) * 100, 1), " %"),
+`Exactitud Equilibrada` = paste0(round(c(cm_rf$byClass["Balanced Accuracy"], cm_rf_200$byClass["Balanced Accuracy"], cm_gbm$byClass["Balanced Accuracy"]) * 100, 1), " %")
 )
+  
+  
+  
 
 kable(tabla_comparativa, align = c("l", "c", "c", "c", "c", "c", "c"))
 ```
@@ -2297,7 +2315,8 @@ library(ggplot2)
 
 ggroc(
   list(
-    "Random Forest (AUC = 0.874)" = roc_rf,
+    "Random Forest 500 árboles (AUC = 0.874)" = roc_rf,
+    "Random Forest 200 árboles (AUC = 0.847)" = roc_rf_200,
     "Gradient Boosting (AUC = 0.738)" = roc_gbm
   ),
   legacy.axes = TRUE,
@@ -2305,7 +2324,7 @@ ggroc(
   linewidth = 1.1
 ) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
-  scale_color_manual(values = c("#1F77B4", "#FF7F0E")) +
+  scale_color_manual(values = c("#1F77B4", "#2CA02C", "#FF7F0E")) +
   labs(
     title = "Curvas ROC en Test: Random Forest vs. Gradient Boosting",
     x = "1 - Especificidad (Tasa de Falsos Positivos)",
@@ -2317,13 +2336,15 @@ ggroc(
 
 Al comparar ambos métodos de ensamblado sobre el conjunto de prueba, Random Forest supera de forma clara y consistente a Gradient Boosting en todas las métricas evaluadas.
 
-En el gráfico de curvas ROC se observa que la trayectoria de Random Forest se mantiene siempre por encima de la de Gradient Boosting, acercándose mucho más a la esquina superior izquierda y alcanzando un AUC-ROC de 0,874 frente a 0,738. Esta superioridad se confirma en la tabla de resultados, donde Random Forest no solo mejora el rendimiento obtenido previamente en validación cruzada (pasando de 0,844 a 0,874, mientras que Gradient Boosting desciende ligeramente de 0,789 a 0,738), sino que logra un comportamiento totalmente equilibrado con un 81,8 % en exactitud, sensibilidad, especificidad y exactitud equilibrada .
+En el gráfico de curvas ROC se observa que las trayectorias de ambas variantes de Random Forest se mantienen siempre por encima de la de Gradient Boosting, acercándose mucho más a la esquina superior izquierda y alcanzando un AUC-ROC de 0,874 (500 árboles) y 0,847 (200 árboles) frente al 0,738 de este. Esta superioridad se confirma en la tabla de resultados, donde los dos Random Forest logran un comportamiento totalmente equilibrado con un 81,8 % en exactitud, sensibilidad, especificidad y exactitud equilibrada (frente al 71,4 % de exactitud y 63,6 % de especificidad de Gradient Boosting).
 
-Por todo ello, seleccionamos Random Forest como modelo definitivo para evaluar su capacidad de generalización final sobre el conjunto de validación.
+Al comparar entre sí las dos versiones de Random Forest, seleccionamos finalmente el modelo de 200 árboles como modelo definitivo: ofrece exactamente la misma capacidad de clasificación en el conjunto de prueba (81,8% en todas las métricas), obtiene el mayor AUC-ROC en validación cruzada (0,854 frente a 0,844) manteniendo una consistencia casi idéntica en prueba (0,847), y nos resulta más sencillo que el modelo de 500 árboles.
+
+A continuación, evaluamos su capacidad de generalización final sobre el conjunto de validación.
 
 ## Evaluación final del modelo seleccionado
 
-Una vez seleccionado Random Forest como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
+Una vez seleccionado Random Forest con 200 árboles como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
 
 ```{r}
 #| label: fig-roc-validacion
@@ -2334,15 +2355,15 @@ library(pROC)
 library(ggplot2)
 
 # Predicciones y probabilidades sobre el conjunto de validación
-pred_valid_rf <- predict(mod_rf, newdata = datos_valid_aps)
-prob_valid_rf <- predict(mod_rf, newdata = datos_valid_aps, type = "prob")[, "Yes"]
+pred_valid_rf <- predict(mod_rf_200, newdata = datos_valid_aps)
+prob_valid_rf <- predict(mod_rf_200, newdata = datos_valid_aps, type = "prob")[, "Yes"]
 
 
 ```
 
 ```{r}
 #| label: tbl-matriz-confusion-valid
-#| tbl-cap: "Métricas de rendimiento final de Random Forest en Validación."
+#| tbl-cap: "Métricas de rendimiento final de Random Forest (200 árboles) en Validación."
 
 library(caret)
 library(pROC)
@@ -2385,7 +2406,7 @@ kable(metricas_df_valid, align = c("l", "r"))
 
 ```{r}
 #| label: fig-matriz-confusion-valid
-#| fig-cap: "Representación visual de la matriz de confusión definitiva para Random Forest en Validación."
+#| fig-cap: "Representación visual de la matriz de confusión definitiva para Random Forest con 200 árboles en Validación."
 
 library(ggplot2)
 
@@ -2399,7 +2420,7 @@ ggplot(df_cm_valid, aes(x = Reference, y = Prediction, fill = Tipo)) +
   scale_y_discrete(limits = c("No", "Yes")) +
   theme_minimal(base_size = 13) +
   labs(
-    title = "Matriz de Confusión Final - Random Forest (Validación)",
+    title = "Matriz de Confusión Final - Random Forest con 200 (Validación)",
     x = "Valor Real (Reference)",
     y = "Predicción del Modelo",
     fill = "Resultado"
@@ -2414,20 +2435,20 @@ ggplot(df_cm_valid, aes(x = Reference, y = Prediction, fill = Tipo)) +
 ggroc(roc_valid_rf, legacy.axes = TRUE, color = "#1F77B4", linewidth = 1.1) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
   labs(
-    title = paste0("Curva ROC en Validación - Random Forest (AUC = ", round(as.numeric(auc(roc_valid_rf)), 3), ")"),
+    title = paste0("Curva ROC en Validación - Random Forest con 200 árboles (AUC = ", round(as.numeric(auc(roc_valid_rf)), 3), ")"),
     x = "1 - Especificidad (Tasa de Falsos Positivos)",
     y = "Sensibilidad (Tasa de Verdaderos Positivos)"
   ) +
   theme_minimal()
 ```
 
-Al evaluar finalmente el modelo Random Forest sobre el conjunto de validación, se confirma su capacidad de generalización.
+Al evaluar finalmente el modelo Random Forest con 200 árboles sobre el conjunto de validación, se confirma su capacidad de generalización.
 
-El clasificador alcanza un AUC-ROC de 0,881, mejorando incluso ligeramente el 0,874 obtenido en el conjunto de prueba. También alcanza una exactitud global del 83,5 %, superando la tasa de no información del 77,2 % presente en esta partición.
+El clasificador alcanza un AUC-ROC de 0,890, mejorando incluso el 0,847 obtenido en el conjunto de prueba. También alcanza una exactitud global del 83,54 %, superando la tasa de no información del 77,2% presente en esta partición.
 
-En la matriz de confusión se observa que el modelo identifica correctamente a 57 de los 61 clientes que repiten pedido ( sensibilidad del 93,4 %) y a 9 de los 18 clientes que no repiten ( especificidad del 50,0 %), alcanzando una exactitud equilibrada del 71,7 %.
+En la matriz de confusión se observa que el modelo identifica correctamente a 55 de los 61 clientes que repiten pedido ( sensibilidad del 90,16 %) y a 11 de los 18 clientes que no repiten (especificidad del 61,11%), alcanzando una exactitud equilibrada del 75,64 %.
 
-Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una gran capacidad predictora sobre clientes nuevos. En un entorno real de negocio sería recomendable ajustar el umbral de probabilidad por debajo de 0,5 si se desea priorizar la detección de clientes en riesgo de abandono (aumentando la especificidad a costa de ceder algo de sensibilidad).
+Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una gran capacidad predictora sobre clientes nuevos. En un entorno real de negocio sería recomendable ajustar el umbral de probabilidad por encima de 0,5 si se desea priorizar la detección de clientes en riesgo de abandono (aumentando la especificidad a costa de ceder algo de sensibilidad).
 
 # Conclusiones y trabajo a futuro
 
@@ -2441,7 +2462,7 @@ El MDS sobre la distancia de Gower no separó grupos claros, pero sí sugirió u
 
 El clustering jerárquico (Ward, k = 3) identificó tres perfiles diferenciados (@tbl-caracterizacion-clusters). Los estudiantes jóvenes sin ingresos son el grupo más numeroso y fiel (88 % de repetición). Los jóvenes profesionales de hogares pequeños tienen una retención intermedia (67 %). Los adultos casados de familias numerosas, con mayor poder adquisitivo, son los que menos repiten (54 %) (@fig-fidelidad-clusters).
 
-En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron de forma clara, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanza un AUC-ROC de 0,881 y una sensibilidad del 93,4 %, aunque su especificidad es de solo el 50,0 %, mostrando mayor dificultad para detectar a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
+En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron de forma clara, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanza un AUC-ROC de 0,890, una exactitud de 83,54% y una sensibilidad del 90,16%, mientras que su especificidad es de 61,11%, mostrando mayor dificultad para detectar a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
 
 En conjunto, la repetición de pedido depende sobre todo del perfil del cliente (edad, situación familiar y ocupación), y es posible predecirla con una precisión razonable a partir de esas características.
 
