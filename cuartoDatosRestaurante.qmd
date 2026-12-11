@@ -1073,6 +1073,8 @@ Por lo que utilizaremos de forma conjunta las siguientes medidas complementarias
 
 Como primer modelo, aplicamos el análisis discriminante lineal por su sencillez, es fácil de interpretar y rápido de entrenar. Su objetivo es encontrar la combinación lineal de las variables explicativas que mejor separe las distintas clases entre sí.
 
+Como este tipo de modelo está más pensado para variables continuas no va a funcionar de la mejor manera posible.
+
 ```{r}
 library(dplyr)
 library(caret)
@@ -1104,11 +1106,81 @@ ctrl <- trainControl(
 )
 ```
 
+Primero estudiamos este modelo en Train.
+
 ```{r}
 # --- MODELO 1: ANÁLISIS DISCRIMINANTE LINEAL (ADL) ---
 set.seed(123)
 mod_adl <- train(output ~ ., data = datos_train_aps, method = "lda",metric = "ROC", trControl = ctrl)
+pred_adl_train<- predict(mod_adl, newdata = datos_train_aps)
+prob_adl_train<- predict(mod_adl, newdata = datos_train_aps, type = "prob")[, "Yes"]
 
+```
+
+```{r}
+#| label: tbl-matriz-confusion-adl-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento del Análisis Discriminante Lineal en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_adl_train y prob_adl_train ya creados
+cm_adl_train <- confusionMatrix(pred_adl_train, datos_train_aps$output, positive = clase_pos)
+roc_obj_adl_train <- roc(datos_train_aps$output, prob_adl_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_adl_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_adl_train))),
+    sprintf("%.2f %%", cm_adl_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_adl_train$overall["AccuracyLower"] * 100, cm_adl_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_adl_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_adl_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_adl_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_adl_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_adl_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_adl_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_adl_train, align = c("l", "r"))
+
+
+df_cm_adl_train <- as.data.frame(cm_adl_train$table)
+df_cm_adl_train$Tipo <- ifelse(df_cm_adl_train$Prediction == df_cm_adl_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_adl_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - ADL (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+
+```
+
+Vemos que los resultados parecen muy buenos, por lo que lo probamos en el conjunto Test.
+
+```{r}
 # Evaluamos en TEST
 pred_adl <- predict(mod_adl, newdata = datos_test_aps)
 prob_adl <- predict(mod_adl, newdata = datos_test_aps, type = "prob")[, "Yes"]
@@ -1189,7 +1261,7 @@ Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibil
 
 ## Regresión Logística
 
-A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra.
+A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra. Iniciamos entrenando el modelo.
 
 ```{r}
 # --- MODELO 2: REGRESIÓN LOGÍSTICA ---
@@ -1202,7 +1274,93 @@ mod_logistico <- train(
   metric = "ROC",
   trControl = ctrl
 )
+prob_logistico_train <- predict(
+  mod_logistico,
+  newdata = datos_train_aps,
+  type = "prob"
+)[, "Yes"]
 
+pred_logistico_train <- factor(
+  ifelse(prob_logistico_train >= 0.5, "Yes", "No"),
+  levels = c("Yes", "No")
+)
+```
+
+```{r}
+#| label: tbl-matriz-confusion-logistico-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de la Regresión Logística en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Corregimos el vector de clases predichas usando prob_logistico_train (y no prob_logistico de test)
+pred_logistico_train <- factor(
+  ifelse(prob_logistico_train >= 0.5, "Yes", "No"),
+  levels = c("Yes", "No")
+)
+
+# Calculamos matriz de confusión y curva ROC en TRAIN
+cm_log_train <- confusionMatrix(pred_logistico_train, datos_train_aps$output, positive = "Yes")
+roc_obj_log_train <- roc(datos_train_aps$output, prob_logistico_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_log_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_log_train))),
+    sprintf("%.2f %%", cm_log_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_log_train$overall["AccuracyLower"] * 100, cm_log_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_log_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_log_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_log_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_log_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_log_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_log_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_log_train, align = c("l", "r"))
+
+df_cm_log_train <- as.data.frame(cm_log_train$table)
+df_cm_log_train$Tipo <- ifelse(df_cm_log_train$Prediction == df_cm_log_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_log_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Regresión Logística (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+```
+
+Las métricas son
+
+```{r}
+#| label: tbl-matriz-confusion-logistico
+#| tbl-cap: "Métricas de rendimiento de la Regresión Logística en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
 prob_logistico <- predict(
   mod_logistico,
   newdata = datos_test_aps,
@@ -1214,16 +1372,6 @@ pred_logistico <- factor(
   levels = c("Yes", "No")
 )
 
-```
-
-```{r}
-#| label: tbl-matriz-confusion-logistico
-#| tbl-cap: "Métricas de rendimiento de la Regresión Logística en Test."
-
-library(caret)
-library(pROC)
-library(dplyr)
-library(knitr)
 
 # Calculamos matriz de confusión y curva ROC usando pred_logistico y prob_logistico ya creados
 cm_log <- confusionMatrix(pred_logistico, datos_test_aps$output, positive = "Yes")
@@ -1384,6 +1532,78 @@ Tras evaluar distintos valores del parámetro de complejidad (*cp*) mediante *Gr
 
 Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
 
+Comenzamos entrenando nuestro modelo con el conjunto Train.
+
+```{r}
+# 3. Evaluación en train
+pred_arbol_train <- predict(mod_arbol, newdata = datos_train_aps)
+prob_arbol_train <- predict(mod_arbol, newdata = datos_train_aps, type = "prob")[, "Yes"]
+```
+
+```{r}
+#| label: tbl-matriz-confusion-arbol-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento del Árbol de Decisión en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_arbol_train y prob_arbol_train ya creados
+cm_arbol_train <- confusionMatrix(pred_arbol_train, datos_train_aps$output, positive = clase_pos)
+roc_obj_arbol_train <- roc(datos_train_aps$output, prob_arbol_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_arbol_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_arbol_train))),
+    sprintf("%.2f %%", cm_arbol_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_arbol_train$overall["AccuracyLower"] * 100, cm_arbol_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_arbol_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_arbol_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_arbol_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_arbol_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_arbol_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_arbol_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_arbol_train, align = c("l", "r"))
+
+
+
+df_cm_arbol_train <- as.data.frame(cm_arbol_train$table)
+df_cm_arbol_train$Tipo <- ifelse(df_cm_arbol_train$Prediction == df_cm_arbol_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_arbol_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Árbol de Decisión (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+
+```
+
+Finalmente, probamos en Test.
+
 ```{r}
 # 3. Evaluación en TEST
 pred_arbol <- predict(mod_arbol, newdata = datos_test_aps)
@@ -1511,7 +1731,6 @@ mod_rf$bestTune
 ```
 
 ```{r}
-
 #| label: fig-busqueda-hiperparamrf
 #| fig-cap: "Búsqueda Hiperparámetros Random de Forest"
 plot(
@@ -1526,11 +1745,80 @@ mod_rf$results[, c("mtry", "ROC")]
 
 Al igual que en el anterior modelo, elegimos el hiperparámetro en base al valor de su AUC. Como observamos en la gráfica, tras evaluar distintos valores del hiperparámetro mtry, tras un descenso en mtry = 4, el rendimiento aumenta claramente a partir de mtry = 6 hasta alcanzar su máximo en mtry = 10, con un AUC de 0,844 (como observamos en la tabla). Observamos que este modelo mejora el valor de ROC de 0,71 que veíamos en el árbol individual. El crecimiento desde el valor de 6, nos indica que los árboles tienen que evaluar un número amplio de variables en cada división para poder capturar las interacciones entre las características de los clientes adecuadamente. Por esto, seleccionamos un mtry = 10 como nuestro hiperparámetro óptimo.
 
+Comenzamos viendo las métricas de nuestro modelo en el conjunto Train.
+
+```{r}
+pred_rf_train <- predict(mod_rf, newdata = datos_train_aps)
+prob_rf_train <- predict(mod_rf, newdata = datos_train_aps, type = "prob")[, "Yes"]
+```
+
+```{r}
+#| label: tbl-matriz-confusion-rf-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_rf_train y prob_rf_train ya creados
+cm_rf_train <- confusionMatrix(pred_rf_train, datos_train_aps$output, positive = clase_pos)
+roc_obj_rf_train <- roc(datos_train_aps$output, prob_rf_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_rf_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_rf_train))),
+    sprintf("%.2f %%", cm_rf_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_rf_train$overall["AccuracyLower"] * 100, cm_rf_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_rf_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_rf_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_rf_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_rf_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_rf_train, align = c("l", "r"))
+
+
+
+df_cm_rf_train <- as.data.frame(cm_rf_train$table)
+df_cm_rf_train$Tipo <- ifelse(df_cm_rf_train$Prediction == df_cm_rf_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_rf_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Random Forest (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+```
+
+Probamos ahora el test.
+
 ```{r}
 # 4. Predicciones y métricas en TEST
 pred_rf <- predict(mod_rf, newdata = datos_test_aps)
 prob_rf <- predict(mod_rf, newdata = datos_test_aps, type = "prob")[, "Yes"]
-
 
 ```
 
@@ -1622,6 +1910,146 @@ plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
 
 Al analizar la evolución del error *Out-Of-Bag* (OOB) en función del número de árboles generados, se observa que el error desciende rápidamente durante los primeros 50-100 árboles y se estabiliza a partir de los 200 árboles aproximadamente. Esto confirma que el tamaño seleccionado de `ntree = 500` es más que suficiente para garantizar la convergencia y estabilidad del bosque sin necesidad de aumentar la complejidad computacional.
 
+Como hemos podido observar que puede ser que exista algo de sobreajuste, vamos a realizar un último modelo contando solo con 200 árboles. Como antes, proobamos inicialmente con Train.
+
+```{r}
+mod_rf_200 <- train(
+  output ~ .,
+  data = datos_train_aps,
+  method = "rf",
+  metric = "ROC",
+  tuneGrid = grid_rf,
+  ntree = 200,
+  trControl = ctrl_bal)
+pred_rf_200_train <- predict(mod_rf_200, newdata = datos_train_aps)
+prob_rf_200_train <- predict(mod_rf_200, newdata = datos_train_aps, type = "prob")[, "Yes"]
+
+pred_rf_200 <- predict(mod_rf_200, newdata = datos_test_aps)
+prob_rf_200 <- predict(mod_rf_200, newdata = datos_test_aps, type = "prob")[, "Yes"]
+
+```
+
+```{r}
+#| label: tbl-matriz-confusion-rf-200-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest (200 árboles) en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_rf_200_train y prob_rf_200_train ya creados
+cm_rf_200_train <- confusionMatrix(pred_rf_200_train, datos_train_aps$output, positive = clase_pos) 
+roc_obj_rf_200_train <- roc(datos_train_aps$output, prob_rf_200_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_rf_200_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_rf_200_train))),
+    sprintf("%.2f %%", cm_rf_200_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_rf_200_train$overall["AccuracyLower"] * 100, cm_rf_200_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_rf_200_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_rf_200_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_rf_200_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_200_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_200_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_rf_200_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_rf_200_train, align = c("l", "r"))
+
+
+df_cm_rf_200_train <- as.data.frame(cm_rf_200_train$table) 
+df_cm_rf_200_train$Tipo <- ifelse(df_cm_rf_200_train$Prediction == df_cm_rf_200_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_rf_200_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Random Forest 200 árboles (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+
+```
+
+Probamos ahora con el conjunto Test.
+
+```{r}
+#| label: tbl-matriz-confusion-rf-200-test
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest (200 árboles) en Test."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_rf_200 y prob_rf_200 ya creados
+cm_rf_200_test <- confusionMatrix(pred_rf_200, datos_test_aps$output, positive = clase_pos) 
+roc_obj_rf_200_test <- roc(datos_test_aps$output, prob_rf_200, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_rf_200_test <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_rf_200_test))),
+    sprintf("%.2f %%", cm_rf_200_test$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_rf_200_test$overall["AccuracyLower"] * 100, cm_rf_200_test$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_rf_200_test$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_rf_200_test$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_rf_200_test$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_200_test$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_rf_200_test$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_rf_200_test$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_rf_200_test, align = c("l", "r"))
+
+df_cm_rf_200_test <- as.data.frame(cm_rf_200_test$table) 
+df_cm_rf_200_test$Tipo <- ifelse(df_cm_rf_200_test$Prediction == df_cm_rf_200_test$Reference, "Acierto", "Error")
+
+ggplot(df_cm_rf_200_test, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Random Forest 200 árboles (Test)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+```
+
 ## Boosting
 
 Como último modelo de ensamblado, aplicamos la técnica de *Boosting* mediante el algoritmo *Gradient Boosting Machine* (GBM). A diferencia de *Random Forest*, donde múltiples árboles se construyen de forma independiente en paralelo para reducir la varianza, *Boosting* entrena modelos débiles de manera secuencial. En cada iteración, el nuevo árbol se ajusta centrándose específicamente en corregir los errores residuales cometidos por los árboles anteriores, ponderando cada modelo según su rendimiento hasta conformar un clasificador final robusto.
@@ -1666,6 +2094,72 @@ plot(
 Tras evaluar las distintas combinaciones mediante validación cruzada de diez pliegues con sobremuestreo, la configuración óptima seleccionada es `n.trees = 300`, `interaction.depth = 3`, `shrinkage = 0.05` y `n.minobsinnode = 10`, alcanzando un AUC-ROC en validación cruzada próximo a 0,79.
 
 En la gráfica de búsqueda se observa claramente que una profundidad de árbol igual a 1 resulta insuficiente para capturar la estructura de los datos, manteniéndose siempre por debajo de 0,72. Por el contrario, al permitir interacciones de orden 3 junto con una tasa de aprendizaje moderada (`shrinkage = 0.05`), el rendimiento mejora de forma sostenida a medida que aumentan las iteraciones hasta los 300 árboles. Esta combinación supera tanto a un aprendizaje demasiado lento (`0.01`) como a uno más agresivo (`0.10`).
+
+Primero mostramos las métricas en el conjunto train.
+
+```{r}
+pred_gbm_train <- predict(mod_gbm, newdata = datos_train_aps)
+prob_gbm_train <- predict(mod_gbm, newdata = datos_train_aps, type = "prob")[, "Yes"]
+```
+
+```{r}
+#| label: tbl-matriz-confusion-gbm-train
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Gradient Boosting en Train."
+
+library(caret)
+library(pROC)
+library(dplyr)
+library(knitr)
+
+# Calculamos matriz de confusión y curva ROC usando pred_gbm_train y prob_gbm_train ya creados
+cm_gbm_train <- confusionMatrix(pred_gbm_train, datos_train_aps$output, positive = clase_pos)
+roc_obj_gbm_train <- roc(datos_train_aps$output, prob_gbm_train, levels = c("No", "Yes"), direction = "<", quiet = TRUE)
+
+# Tabla de métricas principales (con AUC-ROC en primera fila)
+metricas_df_gbm_train <- tibble(
+  Métrica = c(
+    "Área Bajo la Curva (AUC-ROC)",
+    "Exactitud (Accuracy)",
+    "IC 95% Exactitud",
+    "Sensibilidad (Sensitivity)",
+    "Especificidad (Specificity)",
+    "Valor Predictivo Positivo",
+    "Valor Predictivo Negativo",
+    "Exactitud Equilibrada (Balanced Accuracy)",
+    "Índice Kappa"
+  ),
+  Valor = c(
+    sprintf("%.3f", as.numeric(auc(roc_obj_gbm_train))),
+    sprintf("%.2f %%", cm_gbm_train$overall["Accuracy"] * 100),
+    sprintf("(%.1f %%, %.1f %%)", cm_gbm_train$overall["AccuracyLower"] * 100, cm_gbm_train$overall["AccuracyUpper"] * 100),
+    sprintf("%.2f %%", cm_gbm_train$byClass["Sensitivity"] * 100),
+    sprintf("%.2f %%", cm_gbm_train$byClass["Specificity"] * 100),
+    sprintf("%.2f %%", cm_gbm_train$byClass["Pos Pred Value"] * 100),
+    sprintf("%.2f %%", cm_gbm_train$byClass["Neg Pred Value"] * 100),
+    sprintf("%.2f %%", cm_gbm_train$byClass["Balanced Accuracy"] * 100),
+    sprintf("%.4f", cm_gbm_train$overall["Kappa"])
+  )
+)
+
+kable(metricas_df_gbm_train, align = c("l", "r"))
+
+df_cm_gbm_train <- as.data.frame(cm_gbm_train$table)
+df_cm_gbm_train$Tipo <- ifelse(df_cm_gbm_train$Prediction == df_cm_gbm_train$Reference, "Acierto", "Error")
+
+ggplot(df_cm_gbm_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
+  geom_tile(color = "white", linewidth = 1.5, alpha = 0.85) +
+  geom_text(aes(label = Freq), size = 6, fontface = "bold", color = "white") +
+  scale_fill_manual(values = c("Acierto" = "#2CA02C", "Error" = "#D62728")) +
+  scale_y_discrete(limits = c("No", "Yes")) +
+  theme_minimal(base_size = 13) +
+  labs(
+    title = "Matriz de Confusión - Gradient Boosting (Train)",
+    x = "Valor Real (Reference)",
+    y = "Predicción del Modelo",
+    fill = "Resultado"
+  )
+
+```
 
 Pasamos ahora a ver como se comporta el modelo con el conjunto de datos test.
 
