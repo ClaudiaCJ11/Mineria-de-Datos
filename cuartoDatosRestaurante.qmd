@@ -961,29 +961,30 @@ Para comprobar visualmente si los tres grupos son compactos y se separan bien en
 
 ```{r}
 #| label: fig-mds-clusters
-#| fig-cap: "Proyección bidimensional (MDS) de los tres clústeres con elipses de dispersión al 80%."
+#| fig-cap: "Representación MDS de los perfiles del conjunto train, coloreados por clúster, con elipses de dispersión al 80%."
+#| fig-width: 8
+#| fig-height: 6
 
 library(ggplot2)
 
-# Proyectar la matriz de Gower en 2 dimensiones (k = 2)
-mds_coords <- as.data.frame(cmdscale(distancia_gower, k = 2))
-colnames(mds_coords) <- c("Dim1", "Dim2")
-mds_coords$Cluster <- datos.train$Cluster
+# Añadimos a las coordenadas MDS el clúster asignado a cada cliente
+coordenadas_mds$Cluster <- factor(datos.train$Cluster)
 
-ggplot(mds_coords, aes(x = Dim1, y = Dim2, color = Cluster)) +
+# Gráfico MDS coloreado por clúster, con elipses al 80%
+ggplot(coordenadas_mds, aes(x = Dimension1, y = Dimension2, color = Cluster)) +
   geom_point(size = 2.5, alpha = 0.8) +
-  stat_ellipse(level = 0.80, linewidth = 0.8) +
+  stat_ellipse(aes(group = Cluster), level = 0.80, linewidth = 0.8) +
   scale_color_manual(values = pal) +
   theme_minimal() +
   labs(
-    title = "Mapa de Segmentación de Clientes (Proyección MDS)",
+    title = "Perfiles de clientes por clúster (proyección MDS)",
     x = "Dimensión 1",
     y = "Dimensión 2",
     color = "Clúster"
   )
 ```
 
-El MDS confirma de forma visual que la segmentación en tres grupos es consistente. La Dimensión 1 (eje horizontal) es la que más separa: el Clúster 2 (rojo) queda claramente aislado a la derecha, con valores positivos, mientras que los dos segmentos jóvenes quedan juntos a la izquierda. La Dimensión 2 (eje vertical) distingue entre esos dos grupos jóvenes: el Clúster 1 (azul) se sitúa en la parte inferior y el Clúster 3 (verde) en la superior. Solo se observa un ligero solapamiento en la zona intermedia entre ambos, algo esperable porque comparten edad y estado civil.
+El MDS muestra de forma visual que la segmentación en tres grupos es consistente. La Dimensión 1 (eje horizontal) es la que más separa: el Clúster 2 (rojo) queda claramente aislado a la derecha, con valores positivos, mientras que los dos segmentos jóvenes quedan juntos a la izquierda. La Dimensión 2 (eje vertical) distingue entre esos dos grupos jóvenes: el Clúster 1 (azul) se sitúa en la parte inferior y el Clúster 3 (verde) en la superior. Solo se observa un ligero solapamiento en la zona intermedia entre ambos, algo esperable porque comparten edad y estado civil.
 
 ## Visualización de los grupos y sus nombres
 
@@ -1055,17 +1056,17 @@ El gráfico de barras apiladas evidencia diferencias muy marcadas en la tasa de 
 
 # Aprendizaje supervisado
 
-Una vez identificados los tres perfiles de clientes mediante el análisis de clústeres, iniciamos el bloque de aprendizaje supervisado, lo trataremos como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (output), a partir de sus características sociodemográficas y su ubicación.
+Una vez identificados los tres perfiles de clientes mediante el análisis de clústeres, iniciamos el bloque de aprendizaje supervisado, lo trataremos como un problema de clasificación. Nuestro objetivo es predecir si un cliente repetirá su compra (`output`), a partir de sus características sociodemográficas y su ubicación.
 
 Para construir modelos, excluiremos feedback que es la otra variable respuesta que vimos que estaba relacionada con output. Así evitamos que el modelo se apoye en otra valoración del cliente y centramos la predicción en su perfil. En cuanto a la ubicación, conservamos únicamente zona_bangalore y descartamos pincode, latitude y longitude, para evitar incluir varias variables que representan información geográfica similar.
 
 ## Medidas de rendimiento
 
-Antes de aplicar modelos, definimos las métricas con las que vamos a evaluar y comparar su capacidad de predicción. Como nuestra variable objetivo (output) presenta un fuerte desbalanceo de clases, con un 85,7% de clientes que sí repiten compra frente a un 14,3% que no lo hacen, no podemos basarnos únicamente en la exactitud. Un modelo trivial que predijera siempre la clase mayoritaria, en nuestro caso repetir pedido, alcanzaría ese 85,7% de acierto sin aprender a diferenciar realmente entre ambos grupos.
+Antes de entrenar los modelos, definimos las métricas con las que vamos a evaluar y comparar su capacidad de predicción. Como nuestra variable objetivo (output) presenta un fuerte desbalanceo de clases, con un 85,7% de clientes que sí repiten compra frente a un 14,3% que no lo hacen. Por ello, la exactitud por sí sola no es una medida fiable. Un clasificador trivial que siempre predijera la clase mayoritaria, alcanzaría un 85,7% de acierto sin haber aprendido a distinguir entre ambos grupos.
 
 Por lo que utilizaremos de forma conjunta las siguientes medidas complementarias:
 
-- AUC-ROC: Nuestra medida principal tanto para optimizar los hiperparámetros como para comparar modelos. Mide la capacidad del modelo para discriminar entre ambas clases sin depender del umbral de corte y sin verse afectada por el desbalanceo de los datos.
+- AUC-ROC: Nuestra medida principal tanto para optimizar los hiperparámetros como para comparar modelos. Mide la capacidad del modelo para discriminar entre ambas clases sin depender del umbral de decisión y es menos sensible al desbalanceo que la exactitud.
 
 - Sensibilidad y Especificidad: Con estas medidas evaluaremos por separado el porcentaje de acierto en clientes que repiten compra, sensibilidad, y en aquellos que no repiten, especificidad. Así nos aseguraremos de que el modelo no ignore a la clase minoritaria, en nuestro caso los clientes que no repiten compra.
 
@@ -1255,13 +1256,13 @@ ggplot(df_cm_adl, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-En el conjunto test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten) lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán.
+En el conjunto Test, el modelo obtiene un AUC de 0,571 y una exactitud del 71,4 % (inferior al 85,7% de la clase mayoritaria, los que sí repiten) lo que indica una capacidad limitada para distinguir entre clientes que repetirán la compra y quienes no lo harán.
 
 Aunque detecta correctamente el 80,3 % de los clientes que sí repiten (sensibilidad), apenas identifica al 18,2% de quienes no lo hacen (especificidad). Por tanto, estos resultados indican que el modelo tiene algo de sesgo hacia la clase mayoritaria y además tiene una capacidad predictiva limitada, por lo que deben interpretarse con cautela.
 
 ## Regresión Logística
 
-A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra. Iniciamos entrenando el modelo.
+A continuación, aplicamos una regresión logística, adecuada para predecir una respuesta binaria como la repetición o no de la compra. Empezamos con el conjunto de Train.
 
 ```{r}
 # --- MODELO 2: REGRESIÓN LOGÍSTICA ---
@@ -1351,7 +1352,7 @@ ggplot(df_cm_log_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Las métricas son
+Como vemos que los resultados parecen muy buenos, por lo que lo probamos en el conjunto Test. 
 
 ```{r}
 #| label: tbl-matriz-confusion-logistico
@@ -1431,14 +1432,13 @@ ggplot(df_cm_log, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-En test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (otra vez por debajo del 85,7% de la clase mayoritaria), por lo que su capacidad para distinguir entre los clientes repiten la compra y quienes no es muy limitada. El modelo identifica correctamente al 81,8 % de los clientes que sí repiten (sensibilidad), pero solo detecta al 18,2 % de quienes no lo hacen (especificidad). Por tanto, su rendimiento en este conjunto test es bajo.
+En Test, obtenemos un AUC de 0,538 y una exactitud del 72,7 % (otra vez por debajo del 85,7% de la clase mayoritaria), por lo que su capacidad para distinguir entre los clientes repiten la compra y quienes no es muy limitada. El modelo identifica correctamente al 81,8 % de los clientes que sí repiten (sensibilidad), pero solo detecta al 18,2 % de quienes no lo hacen (especificidad). Por tanto, su rendimiento en este conjunto es bajo.
 
 ## Comparativa ADL y Regresión Logística
 
 ```{r}
-
 #| label: fig-comparativa-adl-regresionlog
-#| fig-cap: "Comparativa ADL y Regresión Logística"
+#| fig-cap: "Comparativa ADL y Regresión Logística del conjunto test"
 library(pROC)
 library(ggplot2)
 
@@ -1532,7 +1532,9 @@ Tras evaluar distintos valores del parámetro de complejidad (*cp*) mediante *Gr
 
 Esto nos indica que hacer una poda excesiva nos va a simplificar el modelo demasiado, por lo que seleccionamos un cp = 0,001 como hiperparámetro óptimo para construir nuestro árbol.
 
-Comenzamos entrenando nuestro modelo con el conjunto Train.
+De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo.
+
+Empezamos aplicando este modelo al conjunto Train.
 
 ```{r}
 # 3. Evaluación en train
@@ -1602,7 +1604,7 @@ ggplot(df_cm_arbol_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Finalmente, probamos en Test.
+Como vemos que los resultados son muy buenos, entonces lo probamos con el conjunto Test.
 
 ```{r}
 # 3. Evaluación en TEST
@@ -1611,7 +1613,6 @@ prob_arbol <- predict(mod_arbol, newdata = datos_test_aps, type = "prob")[, "Yes
 
 ```
 
-De igual forma que en los modelos lineales, hacemos matriz de confusión para observar la validez del modelo.
 
 ```{r}
 #| label: tbl-matriz-confusion-arbol
@@ -1681,7 +1682,7 @@ ggplot(df_cm_arbol, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-En el conjunto test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
+En el conjunto Test, el árbol de decisión alcanza un AUC de 0,645 y una exactitud del 72,7% (todavia inferior al 85,7% de la clase mayoritaria). Aunque logra mejorar el AUC, la capacidad de discriminación, frente a los modelos lineales (0,571 en ADL y 0,538 en regresión logística) y eleva la especificidad del 18,2% al 27,3%, vemos que su capacidad de identificar a los clientes que no repiten compra sigue siendo limitada.
 
 La visualización del árbol generado nos permite hallar cómo funciona el modelo y qué variables proporcionan la mayor información para medir la variable objetivo.
 
@@ -1699,7 +1700,7 @@ Observamos como variable mas determinante del modelo a edad, que aparece en la r
 
 La estructura de este modelo concuerda con los tres perfiles que hemos hallado en la sección de clustering. En primer lugar, fijándonos en la rama principal de la izquierda, esta agrupa a los jóvenes que aún residen en el hogar familiar (family_size\>=4) y corresponde con el perfil que hemos nombrado previamente como "*Estudiantes jóvenes sin ingresos*", que era nuestro perfil más fiel. A continuación, en las divisiones centrales, tenemos a menores de 26 años que ya viven en hogares más pequeños (`family_size < 4`) o en el inicio de la etapa laboral (entre 22 y 28 años), que reflejan la posición intermedia de los "*Jóvenes profesionales de hogares pequeños".* Finalmente, observamos en la rama derecha al perfil de mayor riesgo de pérdida, aquellos mayores de 26 años, que concuerda con nuestro tercer perfil, el de "*Adultos casados de familias numerosas*".
 
-Por último, las 20 hojas terminales que forman este arbol junto con la caída del AUC en test (0,645) en comparación con el obtenido previamente en la validación cruzada (superior a 0,71), nos hace ver que el árbol presenta cierto sobreajuste. Para intentar reducir esta varianza y mejorar las predicciones, vamos a aplicar a continuación el modelo Random Forest.
+Por último, las 20 hojas terminales que forman este arbol junto con la caída del AUC en Test (0,645) en comparación con el obtenido previamente en la validación cruzada (superior a 0,71), nos hace ver que el árbol presenta cierto sobreajuste. Para intentar reducir esta varianza y mejorar las predicciones, vamos a aplicar a continuación el modelo Random Forest.
 
 ## Random Forest
 
@@ -1754,7 +1755,7 @@ prob_rf_train <- predict(mod_rf, newdata = datos_train_aps, type = "prob")[, "Ye
 
 ```{r}
 #| label: tbl-matriz-confusion-rf-train
-#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest en Train."
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest 500 árboles en Train."
 
 library(caret)
 library(pROC)
@@ -1805,7 +1806,7 @@ ggplot(df_cm_rf_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
   scale_y_discrete(limits = c("No", "Yes")) +
   theme_minimal(base_size = 13) +
   labs(
-    title = "Matriz de Confusión - Random Forest (Train)",
+    title = "Matriz de Confusión - Random Forest 500 (Train)",
     x = "Valor Real (Reference)",
     y = "Predicción del Modelo",
     fill = "Resultado"
@@ -1813,7 +1814,7 @@ ggplot(df_cm_rf_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Probamos ahora el test.
+Como vemos que es muy bueno, probamos ahora en Test.
 
 ```{r}
 # 4. Predicciones y métricas en TEST
@@ -1824,7 +1825,7 @@ prob_rf <- predict(mod_rf, newdata = datos_test_aps, type = "prob")[, "Yes"]
 
 ```{r}
 #| label: tbl-matriz-confusion-rf
-#| tbl-cap: "Métricas de rendimiento del modelo Random Forest en Test."
+#| tbl-cap: "Métricas de rendimiento del modelo Random Forest 500 árboles en Test."
 
 library(caret)
 library(pROC)
@@ -1867,7 +1868,7 @@ kable(metricas_df_rf, align = c("l", "r"))
 
 ```{r}
 #| label: fig-matriz-confusion-rf
-#| fig-cap: "Representación visual de la matriz de confusión para el modelo Random Forest."
+#| fig-cap: "Representación visual de la matriz de confusión para el modelo Random Forest 500 árboles."
 
 library(ggplot2)
 
@@ -1889,7 +1890,7 @@ ggplot(df_cm_rf, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-En el conjunto test, Random Forest clasificó correctamente a 54 de los 66 clientes que repitieron la compra y a 9 de los 11 que no lo hicieron. Su sensibilidad y especificidad fueron del 81,8 %, lo que muestra un equilibrio entre la identificación de ambas clases. Además, obtuvo un AUC de 0,874, superior al del ADL (0,571), la regresión logística (0,538) y el árbol de decisión (0,645), entre los modelos comparados, es el que mejor distingue a los clientes según si repiten o no la compra.
+En el conjunto Test, Random Forest clasificó correctamente a 54 de los 66 clientes que repitieron la compra y a 9 de los 11 que no lo hicieron. Su sensibilidad y especificidad fueron del 81,8 %, lo que muestra un equilibrio entre la identificación de ambas clases. Además, obtuvo un AUC de 0,874, superior al del ADL (0,571), la regresión logística (0,538) y el árbol de decisión (0,645), entre los modelos comparados, es el que mejor distingue a los clientes según si repiten o no la compra.
 
 La exactitud de Random Forest fue del 81,8 %, por debajo del 85,7 % que se obtendría prediciendo siempre que los clientes repetirán. Esto se debe a que la mayoría de los casos pertenece a esa clase, por lo que la exactitud por sí sola puede resultar engañosa.
 
@@ -1910,7 +1911,7 @@ plot(mod_rf$finalModel, main = "Evolución del error OOB - Random Forest")
 
 Al analizar la evolución del error *Out-Of-Bag* (OOB) en función del número de árboles generados, se observa que el error desciende rápidamente durante los primeros 50-100 árboles y se estabiliza a partir de los 200 árboles aproximadamente. Esto confirma que el tamaño seleccionado de `ntree = 500` es más que suficiente para garantizar la convergencia y estabilidad del bosque sin necesidad de aumentar la complejidad computacional.
 
-Sin embargo, al comparar el rendimiento obtenido en train frente al obtenido en test, observamos que puede existir algo de sobreajuste. Como vemos que el error OOB ya se estabiliza alrededor de los 200 árboles, vamos a probar un último modelo más sencillo contando únicamente con `ntree = 200` , para comprobar si este nos permite generalizar mejor.
+Sin embargo, al comparar el rendimiento obtenido en Train frente al obtenido en Test, observamos que puede existir algo de sobreajuste. Como vemos que el error OOB ya se estabiliza alrededor de los 200 árboles, vamos a probar un último modelo más sencillo contando únicamente con `ntree = 200` , para comprobar si este nos permite generalizar mejor.
 
 Como antes, evaluamos primero sus métricas en el conjunto Train.
 
@@ -1998,7 +1999,7 @@ A continuación evaluamos el modelo en Test.
 
 ```{r}
 #| label: tbl-matriz-confusion-rf-200-test
-#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest (200 árboles) en Test."
+#| tbl-cap: "Matriz de confusión y métricas de rendimiento de Random Forest 200 árboles en Test."
 
 library(caret)
 library(pROC)
@@ -2055,10 +2056,12 @@ ggplot(df_cm_rf_200_test, aes(x = Reference, y = Prediction, fill = Tipo)) +
 ```
 
 En el conjunto Test, el Random Forest con 200 árboles obtiene un AUC-ROC de 0,847 y una exactitud del 81,82%.
+Al compararlo con el modelo de 500 árboles, ambos presentan la misma matriz de confusión y, por tanto, la misma exactitud, sensibilidad y especificidad.
 
-Al compararlo con el Random Forest de 500 árboles, observamos que ambos generan la misma matriz de confusión en Test, con la misma exactitud, sensibilidad y especificidad, y con una pequeña disminución en el AUC-ROC, donde obtiene un 0,847 respecto al 0,874 del primero. Esto nos confirma la estabilidad del modelo a partir de los 200 árboles que veíamos en el gráfico de error OOB.
+Sin embargo, el AUC-ROC del modelo de 200 árboles es menor, 0,847 frente a 0,874 lo que nos dice que tiene un rendimiento algo menor al considerar distintos umbrales.
 
-Por tanto, este modelo reducido a 200 árboles clasifica si un cliente repite o no compra de la misma forma que el de 500, pero con menor complejidad.
+Por ello elegimos el modelo de 200 árboles ya que clasifica al cliente de la misma forma que el modelo de 500, pero con menor complejidad.
+
 
 ## Boosting
 
@@ -2105,7 +2108,7 @@ Tras evaluar las distintas combinaciones mediante validación cruzada de diez pl
 
 En la gráfica de búsqueda se observa claramente que una profundidad de árbol igual a 1 resulta insuficiente para capturar la estructura de los datos, manteniéndose siempre por debajo de 0,72. Por el contrario, al permitir interacciones de orden 3 junto con una tasa de aprendizaje moderada (`shrinkage = 0.05`), el rendimiento mejora de forma sostenida a medida que aumentan las iteraciones hasta los 300 árboles. Esta combinación supera tanto a un aprendizaje demasiado lento (`0.01`) como a uno más agresivo (`0.10`).
 
-Primero mostramos las métricas en el conjunto train.
+Primero mostramos las métricas en el conjunto Train.
 
 ```{r}
 pred_gbm_train <- predict(mod_gbm, newdata = datos_train_aps)
@@ -2171,7 +2174,7 @@ ggplot(df_cm_gbm_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Pasamos ahora a ver como se comporta el modelo con el conjunto de datos test.
+Al ver que es bueno,veamos cómo comporta el modelo con el conjunto de datos Test.
 
 ```{r}
 # 4. Predicciones y evaluación en TEST
@@ -2259,9 +2262,12 @@ En línea con los modelos de árboles previos, el gráfico de importancia muestr
 
 ## Comparación y selección del modelo final
 
-Una vez descartados los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, así como el árbol de decisión individual debido a su tendencia al sobreajuste, centramos la selección final en los dos métodos de ensamblado: Random Forest (con 500 y con 200 árboles) y Gradient Boosting (GBM).
+Una vez descartamos los modelos lineales (ADL y regresión logística) por su incapacidad para capturar la estructura no lineal de los datos y su sesgo hacia la clase mayoritaria, y también el árbol de decisión individual debido a que sobrejusta un poco, centramos la selección final en los dos métodos de ensamblado: Random Forest (con 500 y con 200 árboles) y Gradient Boosting (GBM).
 
-Ambos algoritmos fueron entrenados bajo las mismas condiciones de validación cruzada de diez pliegues con sobremuestreo y optimizados mediante el área bajo la curva ROC (AUC-ROC). A continuación, comparamos de forma directa su rendimiento sobre el conjunto de prueba atendiendo tanto a su capacidad global de discriminación (AUC-ROC) como al equilibrio entre sensibilidad (acierto en clientes que repiten) y especificidad (detección de clientes que no repiten), con el fin de seleccionar el modelo definitivo que evaluaremos posteriormente sobre el conjunto de validación.
+En el caso del Random Forest, comparamos las los casos de 500 y 200 árboles para comprobar si una versión menos compleja tiene un rendimiento similar y para revisar posibles indicios de sobreajuste. Hacemos esta comprobación únicamente con este modelo dado que es el mejor a priori.
+
+Ambos algoritmos los hemos evaluado con validación cruzada de diez pliegues comparamos el rendimiento de ambos algoritmos en el conjunto Test mediante el AUC-ROC, la sensibilidad y la especificidad, para valorar cómo identifican a los clientes que repiten y a los que no. 
+
 
 ```{r}
 #| label: tbl-comparativa-ensamblados
@@ -2334,21 +2340,23 @@ ggroc(
   theme_minimal()
 ```
 
-Al comparar ambos métodos de ensamblado sobre el conjunto de prueba, Random Forest supera de forma clara y consistente a Gradient Boosting en todas las métricas evaluadas.
+
+Al comparar ambos métodos de ensamblado sobre el conjunto de prueba, Random Forest es bastantemejor que Gradient Boosting en todas las métricas evaluadas.
 
 En el gráfico de curvas ROC se observa que las trayectorias de ambas variantes de Random Forest se mantienen siempre por encima de la de Gradient Boosting, acercándose mucho más a la esquina superior izquierda y alcanzando un AUC-ROC de 0,874 (500 árboles) y 0,847 (200 árboles) frente al 0,738 de este. Esta superioridad se confirma en la tabla de resultados, donde los dos Random Forest logran un comportamiento totalmente equilibrado con un 81,8 % en exactitud, sensibilidad, especificidad y exactitud equilibrada (frente al 71,4 % de exactitud y 63,6 % de especificidad de Gradient Boosting).
 
-Al comparar entre sí las dos versiones de Random Forest, seleccionamos finalmente el modelo de 200 árboles como modelo definitivo: ofrece exactamente la misma capacidad de clasificación en el conjunto de prueba (81,8% en todas las métricas), obtiene el mayor AUC-ROC en validación cruzada (0,854 frente a 0,844) manteniendo una consistencia casi idéntica en prueba (0,847), y nos resulta más sencillo que el modelo de 500 árboles.
+Como hemos comentado antes, elegimos como modelo definitivo al Random Forest de 200 árboles. 
+Para fibalizar, vamos a evaluarlo en el conjunto de validación.
 
-A continuación, evaluamos su capacidad de generalización final sobre el conjunto de validación.
 
 ## Evaluación final del modelo seleccionado
 
-Una vez seleccionado Random Forest con 200 árboles como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
+Una vez seleccionado Random Forest (con 200 árboles) como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. 
+Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
 
 ```{r}
 #| label: fig-roc-validacion
-#| fig-cap: "Curva ROC definitiva de Random Forest en el conjunto de validación."
+#| fig-cap: "Curva ROC definitiva de Random Forest 200 árboles en el conjunto de validación."
 
 library(caret)
 library(pROC)
@@ -2363,7 +2371,7 @@ prob_valid_rf <- predict(mod_rf_200, newdata = datos_valid_aps, type = "prob")[,
 
 ```{r}
 #| label: tbl-matriz-confusion-valid
-#| tbl-cap: "Métricas de rendimiento final de Random Forest (200 árboles) en Validación."
+#| tbl-cap: "Métricas de rendimiento final de Random Forest 200 árboles en Validación."
 
 library(caret)
 library(pROC)
@@ -2446,7 +2454,7 @@ Al evaluar finalmente el modelo Random Forest con 200 árboles sobre el conjunto
 
 El clasificador alcanza un AUC-ROC de 0,890, mejorando incluso el 0,847 obtenido en el conjunto de prueba. También alcanza una exactitud global del 83,54 %, superando la tasa de no información del 77,2% presente en esta partición.
 
-En la matriz de confusión se observa que el modelo identifica correctamente a 55 de los 61 clientes que repiten pedido ( sensibilidad del 90,16 %) y a 11 de los 18 clientes que no repiten (especificidad del 61,11%), alcanzando una exactitud equilibrada del 75,64 %.
+En la matriz de confusión se observa que el modelo identifica correctamente a 55 de los 61 clientes que repiten pedido (sensibilidad del 90,16 %) y a 11 de los 18 clientes que no repiten (especificidad del 61,11%), alcanzando una exactitud equilibrada del 75,64 %.
 
 Este comportamiento confirma que el modelo no sufre sobreajuste y mantiene una gran capacidad predictora sobre clientes nuevos. En un entorno real de negocio sería recomendable ajustar el umbral de probabilidad por encima de 0,5 si se desea priorizar la detección de clientes en riesgo de abandono (aumentando la especificidad a costa de ceder algo de sensibilidad).
 
@@ -2462,7 +2470,7 @@ El MDS sobre la distancia de Gower no separó grupos claros, pero sí sugirió u
 
 El clustering jerárquico (Ward, k = 3) identificó tres perfiles diferenciados (@tbl-caracterizacion-clusters). Los estudiantes jóvenes sin ingresos son el grupo más numeroso y fiel (88 % de repetición). Los jóvenes profesionales de hogares pequeños tienen una retención intermedia (67 %). Los adultos casados de familias numerosas, con mayor poder adquisitivo, son los que menos repiten (54 %) (@fig-fidelidad-clusters).
 
-En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). Los modelos no lineales con sobremuestreo mejoraron de forma clara, y Random Forest fue el mejor (@tbl-comparativa-ensamblados). En el conjunto de validación alcanza un AUC-ROC de 0,890, una exactitud de 83,54% y una sensibilidad del 90,16%, mientras que su especificidad es de 61,11%, mostrando mayor dificultad para detectar a los clientes que no repiten. La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
+En el aprendizaje supervisado, los modelos lineales apenas superaron al azar (AUC de 0,57 y 0,54). El árbol de decisión mejoró hasta 0,645, pero siguió identificando mal a la clase minoritaria. Random Forest es el modelo con los mejores resultados, el modelo de 200 árboles pasó de un AUC de 0,997 y una exactitud del 98,28 % en Train a 0,847 y 81,82 % en Test. Esta bajada se debe a un posible sobreajuste, aunque su rendimiento en Test fue superior al de los demás modelos. En validación alcanzó un AUC de 0,890 y una exactitud del 83,54 %, identificó mejor a quienes repiten (sensibilidad del 90,16 %) que a quienes no (especificidad del 61,11 %). La edad y el tamaño del hogar son las variables que más pesan en la predicción, y la estructura del árbol de decisión es coherente con los perfiles del clustering.
 
 En conjunto, la repetición de pedido depende sobre todo del perfil del cliente (edad, situación familiar y ocupación), y es posible predecirla con una precisión razonable a partir de esas características.
 
@@ -2474,6 +2482,7 @@ Por otro lado, el rango de edad de nuestros datos es muy limitado, teniendo solo
 
 ## Trabajo a futuro
 
+- Clientes que no vuelven a pedir: Sería interesante estudiar con más detalle este tipo de clientes, intentar entenderlos mejor mirando posibles características comunes.
 - Zona Norte: Convendría investigar por qué concentra más valoraciones negativas, ya que con nuestros datos no podemos determinar la causa.
 - Ampliar los datos: Para mejorar la capacidad predictiva de nuestro modelo sería conveniente ampliar la muestra, ya que es un poco reducida. Además, podríamos tener en cuenta nuevas variables tales como hora del pedido o tiempo de espera, ya que nos podrían ayudar a hacer una mejor predicción.
 
