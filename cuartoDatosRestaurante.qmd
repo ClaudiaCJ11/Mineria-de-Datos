@@ -2485,6 +2485,7 @@ Por otro lado, el rango de edad de nuestros datos es muy limitado, teniendo solo
 - Clientes que no vuelven a pedir: Sería interesante estudiar con más detalle este tipo de clientes, intentar entenderlos mejor mirando posibles características comunes.
 - Zona Norte: Convendría investigar por qué concentra más valoraciones negativas, ya que con nuestros datos no podemos determinar la causa.
 - Ampliar los datos: Para mejorar la capacidad predictiva de nuestro modelo sería conveniente ampliar la muestra, ya que es un poco reducida. Además, podríamos tener en cuenta nuevas variables tales como hora del pedido o tiempo de espera, ya que nos podrían ayudar a hacer una mejor predicción.
+- Equilibrar las particiones: En la partición de validación, el modelo Random Forest obtiene una especificidad baja (61,11 %). Esto ocurre porque las distribuciones no están bien repartidas entre conjuntos por ello, habría que generar particiones más homogéneas y proporcionales (por ejemplo, mediante un muestreo estratificado) en vez de hacer la partición de forma aleatoria.
 
 # Uso de Inteligencia Artificial
 
