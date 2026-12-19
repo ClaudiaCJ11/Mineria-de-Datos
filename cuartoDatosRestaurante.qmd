@@ -897,7 +897,7 @@ fviz_nbclust(as.matrix(distancia_gower), FUNcluster = pam, method = "silhouette"
 
 En el gráfico de la anchura media de la silueta (*Average silhouette width*), se observa que el máximo global se alcanza en $k = 2$ con un valor próximo a $0.35$, lo que refleja una primera división macroscópica de la clientela en dos grandes bloques diferenciados (público joven sin ingresos frente a adultos con actividad laboral). Al incrementar el número de particiones a $k = 3$, el índice desciende hasta aproximadamente $0.24$, estabilizándose en torno a valores similares entre $k = 3$ y $k = 7$ antes de repuntar ligeramente en particiones demasiado atomizadas. No obstante, dado que un criterio estrictamente matemático de dos grupos resulta excesivamente general para diseñar estrategias comerciales diferenciadas, este indicador se complementa a continuación con el análisis del dendrograma jerárquico para evaluar la pertinencia de subdividir uno de esos bloques y fijar finalmente la segmentación en $k = 3$ clústeres.
 
-A continuación , procederemos analizando un dendograma. Antes de fijar la estructura jerárquica definitiva, compararemos visualmente distintos criterios de vinculación aglomerativa: enlace promedio (*average*), enlace completo (*complete*) y el método de Ward (`ward.D2`). Dado que la elección del método de enlace condiciona directamente la geometría del árbol, esta comparativa gráfica permite evaluar qué algoritmo produce segmentos equilibrados, compactos y con sentido para nuestro modelo.
+A continuación , procederemos analizando un dendrograma. Antes de fijar la estructura jerárquica definitiva, compararemos visualmente distintos criterios de vinculación aglomerativa: enlace promedio (*average*), enlace completo (*complete*) y el método de Ward (`ward.D2`). Dado que la elección del método de enlace condiciona directamente la geometría del árbol, esta comparativa gráfica permite evaluar qué algoritmo produce segmentos equilibrados, compactos y con sentido para nuestro modelo.
 
 ```{r}
 #| label: fig-comparativa-dendrogramas
@@ -947,10 +947,10 @@ Al comparar visualmente las tres estructuras jerárquicas obtenidas para $k = 3$
 
 ```{r}
 #| label: fig-dendrograma-ward2
-#| fig-cap: "Dendograma con metodo de ward.D2 (k = 3)."
+#| fig-cap: "Dendrograma con metodo de ward.D2 (k = 3)."
 #| fig-width: 12
 #| fig-height: 4
-##dendograma ward2 solo para verlo grande
+##Dendrograma ward2 solo para verlo grande
 p3
 
 ```
@@ -1352,7 +1352,7 @@ ggplot(df_cm_log_train, aes(x = Reference, y = Prediction, fill = Tipo)) +
 
 ```
 
-Como vemos que los resultados parecen muy buenos, por lo que lo probamos en el conjunto Test. 
+Como vemos que los resultados parecen muy buenos, por lo que lo probamos en el conjunto Test.
 
 ```{r}
 #| label: tbl-matriz-confusion-logistico
@@ -1612,7 +1612,6 @@ pred_arbol <- predict(mod_arbol, newdata = datos_test_aps)
 prob_arbol <- predict(mod_arbol, newdata = datos_test_aps, type = "prob")[, "Yes"]
 
 ```
-
 
 ```{r}
 #| label: tbl-matriz-confusion-arbol
@@ -2055,13 +2054,11 @@ ggplot(df_cm_rf_200_test, aes(x = Reference, y = Prediction, fill = Tipo)) +
   )
 ```
 
-En el conjunto Test, el Random Forest con 200 árboles obtiene un AUC-ROC de 0,847 y una exactitud del 81,82%.
-Al compararlo con el modelo de 500 árboles, ambos presentan la misma matriz de confusión y, por tanto, la misma exactitud, sensibilidad y especificidad.
+En el conjunto Test, el Random Forest con 200 árboles obtiene un AUC-ROC de 0,847 y una exactitud del 81,82%. Al compararlo con el modelo de 500 árboles, ambos presentan la misma matriz de confusión y, por tanto, la misma exactitud, sensibilidad y especificidad.
 
 Sin embargo, el AUC-ROC del modelo de 200 árboles es menor, 0,847 frente a 0,874 lo que nos dice que tiene un rendimiento algo menor al considerar distintos umbrales.
 
 Por ello elegimos el modelo de 200 árboles ya que clasifica al cliente de la misma forma que el modelo de 500, pero con menor complejidad.
-
 
 ## Boosting
 
@@ -2266,8 +2263,7 @@ Una vez descartamos los modelos lineales (ADL y regresión logística) por su in
 
 En el caso del Random Forest, comparamos las los casos de 500 y 200 árboles para comprobar si una versión menos compleja tiene un rendimiento similar y para revisar posibles indicios de sobreajuste. Hacemos esta comprobación únicamente con este modelo dado que es el mejor a priori.
 
-Ambos algoritmos los hemos evaluado con validación cruzada de diez pliegues comparamos el rendimiento de ambos algoritmos en el conjunto Test mediante el AUC-ROC, la sensibilidad y la especificidad, para valorar cómo identifican a los clientes que repiten y a los que no. 
-
+Ambos algoritmos los hemos evaluado con validación cruzada de diez pliegues comparamos el rendimiento de ambos algoritmos en el conjunto Test mediante el AUC-ROC, la sensibilidad y la especificidad, para valorar cómo identifican a los clientes que repiten y a los que no.
 
 ```{r}
 #| label: tbl-comparativa-ensamblados
@@ -2340,19 +2336,15 @@ ggroc(
   theme_minimal()
 ```
 
-
 Al comparar ambos métodos de ensamblado sobre el conjunto de prueba, Random Forest es bastantemejor que Gradient Boosting en todas las métricas evaluadas.
 
 En el gráfico de curvas ROC se observa que las trayectorias de ambas variantes de Random Forest se mantienen siempre por encima de la de Gradient Boosting, acercándose mucho más a la esquina superior izquierda y alcanzando un AUC-ROC de 0,874 (500 árboles) y 0,847 (200 árboles) frente al 0,738 de este. Esta superioridad se confirma en la tabla de resultados, donde los dos Random Forest logran un comportamiento totalmente equilibrado con un 81,8 % en exactitud, sensibilidad, especificidad y exactitud equilibrada (frente al 71,4 % de exactitud y 63,6 % de especificidad de Gradient Boosting).
 
-Como hemos comentado antes, elegimos como modelo definitivo al Random Forest de 200 árboles. 
-Para fibalizar, vamos a evaluarlo en el conjunto de validación.
-
+Como hemos comentado antes, elegimos como modelo definitivo al Random Forest de 200 árboles. Para fibalizar, vamos a evaluarlo en el conjunto de validación.
 
 ## Evaluación final del modelo seleccionado
 
-Una vez seleccionado Random Forest (con 200 árboles) como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. 
-Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
+Una vez seleccionado Random Forest (con 200 árboles) como el mejor clasificador tras la comparativa en el conjunto de prueba, procedemos a evaluar su capacidad de generalización definitiva sobre el conjunto de validación. Esta partición se ha mantenido completamente aislada durante todo el proceso de entrenamiento y selección de hiperparámetros, por lo que permite estimar de forma imparcial el comportamiento del modelo ante clientes nuevos.
 
 ```{r}
 #| label: fig-roc-validacion
